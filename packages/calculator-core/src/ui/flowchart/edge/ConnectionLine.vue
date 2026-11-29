@@ -12,7 +12,7 @@ const props = defineProps<ConnectionLineProps>();
 
 const flowChartModel = useFlowChartModelBase();
 const flowConnectionState = useFlowConnectionState();
-const data = computed(() => flowChartModel.findIo(props.sourceHandle?.nodeId ?? '', props.sourceHandle?.id ?? ''));
+const data = computed(() => flowChartModel.ioPortById(props.sourceHandle?.id ?? ''));
 const isDragging = computed(() => flowConnectionState.connectionMode === ConnectionMode.Drag);
 
 function isValid(n: null | number | undefined) {

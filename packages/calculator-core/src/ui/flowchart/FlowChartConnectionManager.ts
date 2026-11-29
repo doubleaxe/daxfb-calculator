@@ -1,4 +1,4 @@
-import { CreateLinkAction, CreateLinkAutoAction, useHistoryManager } from '@daxfb/core/game/actions/index.js';
+import { ToggleLinkAction, ToggleLinkAutoAction, useHistoryManager } from '@daxfb/core/game/actions/index.js';
 import { type Connection, type OnConnectStartParams, useVueFlow } from '@vue-flow/core';
 import { onScopeDispose } from 'vue';
 
@@ -49,7 +49,7 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
         // the click connect state remains active even when we also drag item
         // we will have unique edge state, and only one will be connected at once
         flowConnectionState.clearActiveConnection();
-        const io = flowChartModel.findIo(params.nodeId ?? '', params.handleId ?? '');
+        const io = flowChartModel.ioPortById(params.handleId ?? '');
         if (io) {
             flowConnectionState.startConnection(io, ConnectionMode.Click);
         }
@@ -60,7 +60,7 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
     }
 
     function onConnectStart(params: ConnectStartParams) {
-        const io = flowChartModel.findIo(params.nodeId ?? '', params.handleId ?? '');
+        const io = flowChartModel.ioPortById(params.handleId ?? '');
         if (!io) return;
 
         // a connection drag starts on pointer down, but so does a click
@@ -94,28 +94,11 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
 
         if (destItemId === destHandleId) {
             // factory handle
-            historyManager.execute(
-                new CreateLinkAutoAction({
-                    sourceId: originItemId,
-                    sourceIOId: originHandleId,
-                    targetId: destItemId,
-                    targetIOId: destHandleId,
-                })
-            );
+            historyManager.execute(new ToggleLinkAutoAction(originHandleId, destItemId));
             return;
         }
 
-        historyManager.execute(
-            new CreateLinkAction(
-                {
-                    sourceId: originItemId,
-                    sourceIOId: originHandleId,
-                    targetId: destItemId,
-                    targetIOId: destHandleId,
-                },
-                true
-            )
-        );
+        historyManager.execute(new ToggleLinkAction(originHandleId, destHandleId));
         flowConnectionState.clearActiveConnection();
     }
 
@@ -124,9 +107,9 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
         if (!origin) {
             if (connection.source && connection.target && connection.sourceHandle && connection.targetHandle) {
                 // vueflow rechecks connection after we already created it
-                const io1 = flowChartModel.findIo(connection.source, connection.sourceHandle);
-                const io2 = flowChartModel.findIo(connection.target, connection.targetHandle);
-                if (io1 && io2 && io1.isAlreadyLinked(io2)) return true;
+                const io1 = flowChartModel.ioPortById(connection.sourceHandle);
+                const io2 = flowChartModel.ioPortById(connection.targetHandle);
+                if (io1 && io2 && io1.findAlreadyLinked(io2)) return true;
             }
             return false;
         }
@@ -142,7 +125,7 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
             return [NodeStatus.PossibleDest].some((status) => status === destFactory.status);
         }
 
-        const destIo = flowChartModel.findIo(destItemId, destHandleId);
+        const destIo = flowChartModel.ioPortById(destHandleId);
         if (!destIo) return false;
         return [EdgeStatus.ConnectedDest, EdgeStatus.ConnectionDest].some((status) => status === destIo.status);
     }

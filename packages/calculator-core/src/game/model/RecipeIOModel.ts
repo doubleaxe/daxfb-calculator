@@ -27,13 +27,16 @@ export abstract class RecipeIOModelBaseImpl extends ItemModelBaseImpl {
     protected readonly __links = new Map<string, IOLinkModelBaseImpl>();
 
     constructor(__recipe: RecipeModelBaseImpl, __io: GameRecipeIOBase, snapshot: RecipeIOSnapshotBase | undefined) {
-        super(__recipe.__factory.__flowChart, __io.product, snapshot?.snapshot.itemId);
+        super(__recipe.__factory.__flowChart, __io.product, snapshot?.snapshot.ioPortId);
 
         this.__io = __io;
         this.__recipe = __recipe;
         this.isInput = __io.isInput;
     }
 
+    get ioPortId() {
+        return this.__itemId;
+    }
     get isHidden() {
         return !!(this.__io.flags & GameRecipeIOFlagsBase.Hidden);
     }
@@ -98,13 +101,9 @@ export abstract class RecipeIOModelBaseImpl extends ItemModelBaseImpl {
         const targetItem = target.key;
         return sourceItem === targetItem;
     }
-    isAlreadyLinked(target: RecipeIOModelBase) {
-        return !!this.__findAlreadyLinked(target);
-    }
-
-    __findAlreadyLinked(target: RecipeIOModelBase) {
+    findAlreadyLinked(target: RecipeIOModelBase): IOLinkModelBase | undefined {
         for (const link of this.__links.values()) {
-            if (link.__getOtherSide(this)?.itemId === target.itemId) return link;
+            if (link.__getOtherSide(this)?.ioPortId === target.ioPortId) return link;
         }
         return undefined;
     }
@@ -125,14 +124,14 @@ export abstract class RecipeIOModelBaseImpl extends ItemModelBaseImpl {
         for (const link of this.__links.values()) {
             const otherSide = link.__getOtherSide(this);
             if (!otherSide) continue;
-            __flowChart.__createLink(otherSide.__factory, otherSide, targetIo.__factory, targetIo);
+            __flowChart.__createLink(otherSide, targetIo);
         }
     }
 
     saveToSnapshot() {
         const snapshot = this.__flowChart.__snapshotFactory.newRecipeIOSnapshot({
-            itemId: this.itemId,
-            factoryItemId: this.__factory.itemId,
+            ioPortId: this.ioPortId,
+            factoryId: this.__factory.factoryId,
             key: this.key ?? '',
             links: [...this.__links.values()].map((link) => link.saveToSnapshot()),
         });

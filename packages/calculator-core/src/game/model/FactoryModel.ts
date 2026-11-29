@@ -34,7 +34,7 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
         snapshot: FactorySnapshotBase | undefined,
         __recipeModelConstructor: CreateRecipeModel
     ) {
-        super(__flowChart, __flowChart.gameData.getGameItem(key), snapshot?.snapshot.itemId);
+        super(__flowChart, __flowChart.gameData.getGameItem(key), snapshot?.snapshot.factoryId);
         this.__recipeModelConstructor = __recipeModelConstructor;
         this.__recipesDictionary = __flowChart.gameData.getItemRecipeDictionary(this.__item);
 
@@ -73,6 +73,9 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
         return newItem;
     }
 
+    get factoryId() {
+        return this.__itemId;
+    }
     get position() {
         return this.__position;
     }
@@ -121,26 +124,26 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
     }
     resetSolutionStatus() {
         this.chainContainsError = false;
-        for (const io of this.__selectedRecipe?.ports ?? []) {
+        for (const io of this.__selectedRecipe?.ioPorts ?? []) {
             io.setCausesSolvingError(false);
             for (const link of io.links) {
                 link.setFlow(undefined);
             }
         }
     }
-    __possibleRecipesForIo(sourceIo?: RecipeIOModelBase): string[] {
+    possibleRecipesForIo(sourceIo?: RecipeIOModelBase): string[] {
         if (!sourceIo) return [];
         return this.__possibleRecipesForItem(sourceIo.key, sourceIo.isInput ? 1 : -1);
     }
-    __possibleRecipesForItem(itemId: string | undefined, direction: number): string[] {
+    __possibleRecipesForItem(itemKey: string | undefined, direction: number): string[] {
         let possibleRecipesArray: string[] = [];
-        if (!itemId) return possibleRecipesArray;
+        if (!itemKey) return possibleRecipesArray;
         if (direction <= 0) {
-            const possibleRecipes = this.__recipesDictionary.recipesByInputMap.get(itemId);
+            const possibleRecipes = this.__recipesDictionary.recipesByInputMap.get(itemKey);
             if (possibleRecipes) possibleRecipesArray = possibleRecipesArray.concat(possibleRecipes);
         }
         if (direction >= 0) {
-            const possibleRecipes = this.__recipesDictionary.recipesByOutputMap.get(itemId);
+            const possibleRecipes = this.__recipesDictionary.recipesByOutputMap.get(itemKey);
             if (possibleRecipes) possibleRecipesArray = possibleRecipesArray.concat(possibleRecipes);
         }
         return possibleRecipesArray;
@@ -186,7 +189,7 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
     deleteItem() {
         //if it is not linked to anything, it will not change graph
         //if it linked - __deleteLink will cause graph update
-        this.__selectedRecipe?.__deleteAllLinks();
+        this.__selectedRecipe?.__deleteRecipe();
         this.__flowChart?.__deleteItem(this);
     }
 
@@ -203,7 +206,7 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
             //try to persist similar links from old recipe to new one
             oldRecipe?.__copySimilarLinksTo(newRecipe);
         }
-        oldRecipe?.__deleteAllLinks();
+        oldRecipe?.__deleteRecipe();
         this.__selectedRecipe = newRecipe;
         return newRecipe;
     }
@@ -211,24 +214,21 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
     __getRecipe(key: string) {
         return this.__recipesDictionary.recipesMap.get(key);
     }
-    __getIOById(itemId: string) {
-        return this.__selectedRecipe?.__getIOById(itemId);
-    }
-    __getIOByKey(key: string) {
-        return this.__selectedRecipe?.__getIOByKey(key);
+    getIOPortByKey(key: string) {
+        return this.__selectedRecipe?.getIOPortByKey(key);
     }
     __findConnectable(target: RecipeIOModelBase) {
         return this.__selectedRecipe?.__findConnectable(target);
     }
-    __findAlreadyLinked(target: RecipeIOModelBase) {
-        return this.__selectedRecipe?.__findAlreadyLinked(target);
+    isAlreadyLinked(target: RecipeIOModelBase) {
+        return this.__selectedRecipe?.isAlreadyLinked(target);
     }
 
     saveToSnapshot() {
         const snapshot = this.__flowChart.__snapshotFactory.newFactorySnapshot({
             count: this.__count,
             isFlipped: this.__isFlipped,
-            itemId: this.itemId,
+            factoryId: this.factoryId,
             key: this.key ?? '',
             locked: this.__locked,
             position: { x: this.__position.x, y: this.__position.y },

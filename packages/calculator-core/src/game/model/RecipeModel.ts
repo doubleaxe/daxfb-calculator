@@ -15,9 +15,8 @@ export abstract class RecipeModelBaseImpl {
     protected readonly __recipe;
     protected readonly __input: RecipeIOModelBaseImpl[];
     protected readonly __output: RecipeIOModelBaseImpl[];
-    protected readonly __itemsArray;
-    protected readonly __itemsById;
-    protected readonly __itemsByKey;
+    protected readonly __ioPortArray;
+    protected readonly __ioPortByKey;
 
     protected readonly __ioConstructor: CreateRecipeIOModel;
 
@@ -57,10 +56,10 @@ export abstract class RecipeModelBaseImpl {
             );
         }
 
-        const items = [...this.__input, ...this.__output];
-        this.__itemsArray = items;
-        this.__itemsById = new Map(items.map((io) => [io.itemId, io]));
-        this.__itemsByKey = new Map(items.map((io) => [io.key, io]));
+        const ioPortArray = [...this.__input, ...this.__output];
+        this.__ioPortArray = ioPortArray;
+        this.__ioPortByKey = new Map(ioPortArray.map((io) => [io.key, io]));
+        __factory.__flowChart.__registerIoPorts(ioPortArray);
     }
 
     get key() {
@@ -72,8 +71,8 @@ export abstract class RecipeModelBaseImpl {
     get output(): IterableIterator<RecipeIOModelBase> {
         return this.__output[Symbol.iterator]();
     }
-    get ports(): IterableIterator<RecipeIOModelBase> {
-        return this.__itemsArray[Symbol.iterator]();
+    get ioPorts(): IterableIterator<RecipeIOModelBase> {
+        return this.__ioPortArray[Symbol.iterator]();
     }
 
     get visibleInput(): RecipeIOModelBase[] {
@@ -89,25 +88,26 @@ export abstract class RecipeModelBaseImpl {
         return this.__output.filter((item) => item.isHidden);
     }
 
-    __getIOById(itemId: string) {
-        return this.__itemsById.get(itemId);
-    }
-    __getIOByKey(key: string) {
-        return this.__itemsByKey.get(key);
+    getIOPortByKey(key: string) {
+        return this.__ioPortByKey.get(key);
     }
     __findConnectable(target: RecipeIOModelBase) {
         const otherSide = target.isInput ? this.__output : this.__input;
         return otherSide.find((io) => io.isConnectable(target));
     }
-    __findAlreadyLinked(target: RecipeIOModelBase) {
+    isAlreadyLinked(target: RecipeIOModelBase) {
         const otherSide = target.isInput ? this.__output : this.__input;
-        return otherSide.find((io) => io.__findAlreadyLinked(target));
+        return !!otherSide.find((io) => !!io.findAlreadyLinked(target));
     }
     __deleteAllLinks() {
-        this.__itemsArray.forEach((io) => io.__deleteAllLinks());
+        this.__ioPortArray.forEach((io) => io.__deleteAllLinks());
+    }
+    __deleteRecipe() {
+        this.__deleteAllLinks();
+        this.__factory.__flowChart.__unregisterIoPorts(this.__ioPortArray);
     }
     __copySimilarLinksTo(targetRecipe: RecipeModelBaseImpl) {
-        for (const targetIo of targetRecipe.__itemsArray) {
+        for (const targetIo of targetRecipe.__ioPortArray) {
             const possibleSimilarIo = targetIo.isInput ? this.__input : this.__output;
             const similarIo = possibleSimilarIo.find((io) => io.key === targetIo.key);
             if (!similarIo) continue;
@@ -117,7 +117,7 @@ export abstract class RecipeModelBaseImpl {
 
     saveToSnapshot() {
         const snapshot = this.__factory.__flowChart.__snapshotFactory.newRecipeSnapshot({
-            factoryItemId: this.__factory.itemId,
+            factoryId: this.__factory.factoryId,
             input: this.__input.map((io) => io.saveToSnapshot()),
             key: this.key ?? '',
             output: this.__output.map((io) => io.saveToSnapshot()),

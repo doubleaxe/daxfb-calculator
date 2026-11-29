@@ -12,5 +12,6 @@ export * from './flowchart/AddFactoryAction.js';
 export * from './flowchart/SetChartNameAction.js';
 export * from './HistoryManagerContext.js';
 export * from './link/CreateLinkAction.js';
-export * from './link/CreateLinkAutoAction.js';
 export * from './link/DeleteLinkAction.js';
+export * from './link/ToggleLinkAction.js';
+export * from './link/ToggleLinkAutoAction.js';

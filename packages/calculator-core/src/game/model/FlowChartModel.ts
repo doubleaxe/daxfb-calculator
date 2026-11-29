@@ -13,7 +13,7 @@ import type { SerializedFlowChart } from './internal/ModelSerialized.js';
 import type { CreateIOLinkModel, IOLinkModelBaseImpl } from './IOLinkModel.js';
 import type { FactorySnapshotBase, FlowChartSnapshotBase, IOLinkSnapshotBase } from './ModelSnapshot.js';
 import type { RecipeIOModelBaseImpl } from './RecipeIOModel.js';
-import type { FactoryConnection, FactoryModelBase, IOLinkModelBase, RecipeIOModelBase } from './types.js';
+import type { FactoryModelBase, IOLinkModelBase, RecipeIOModelBase } from './types.js';
 
 export abstract class FlowChartModelBaseImpl {
     private __events: Emitter<FlowChartEventsBase>;
@@ -24,6 +24,7 @@ export abstract class FlowChartModelBaseImpl {
     protected __itemsGeneration = 0;
     protected readonly __links = new Map<string, IOLinkModelBaseImpl>();
     protected __linksGeneration = 0;
+    protected readonly __ioPorts = new Map<string, RecipeIOModelBaseImpl>();
 
     protected readonly __factoryConstructor: CreateFactoryModel;
     protected readonly __ioLinkConstructor: CreateIOLinkModel;
@@ -81,31 +82,21 @@ export abstract class FlowChartModelBaseImpl {
     __itemById(itemId: string) {
         return this.__items.get(itemId);
     }
-    findIo(itemId: string, ioId: string): RecipeIOModelBase | undefined {
-        return this.__findIo(itemId, ioId);
-    }
-    __findIo(itemId: string, ioIdOrKey: string, byIoKey?: boolean) {
-        const factory = this.__items.get(itemId);
-        if (factory) {
-            const io = byIoKey ? factory.__getIOByKey(ioIdOrKey) : factory.__getIOById(ioIdOrKey);
-            return io;
-        }
-        return undefined;
-    }
+
     findConnectable(io: RecipeIOModelBase) {
         const connectable: {
             factory: FactoryModelBase;
             io?: RecipeIOModelBase;
         }[] = [];
         for (const item of this.__items.values()) {
-            if (item.itemId === io.factory.itemId) continue;
-            if (item.__findAlreadyLinked(io)) continue;
+            if (item.factoryId === io.factory.factoryId) continue;
+            if (item.isAlreadyLinked(io)) continue;
             const connectableIo = item.__findConnectable(io);
             if (connectableIo) {
                 connectable.push({ factory: item, io: connectableIo });
                 continue;
             }
-            if (item.__possibleRecipesForIo(io).length) {
+            if (item.possibleRecipesForIo(io).length) {
                 connectable.push({ factory: item });
             }
         }
@@ -129,7 +120,7 @@ export abstract class FlowChartModelBaseImpl {
         const item = this.__factoryConstructor(this, key, snapshot);
         // invalid item
         if (!item.key) return item;
-        this.__items.set(item.itemId, item);
+        this.__items.set(item.factoryId, item);
         this.__requestSolveGraph([item]);
         this.__itemsGeneration++;
         return item;
@@ -138,73 +129,46 @@ export abstract class FlowChartModelBaseImpl {
     __deleteItem(item: FactoryModelBaseImpl) {
         //if it is not linked to anything, it will not change graph
         //if it linked - __deleteLink will cause graph update
-        this.__items.delete(item.itemId);
+        this.__items.delete(item.factoryId);
         this.__itemsGeneration++;
     }
 
     linkById(linkId: string): IOLinkModelBase | undefined {
         return this.__links.get(linkId);
     }
-    createLinkAuto(sourceId: string, sourceIOId: string, targetId: string): IOLinkModelBase | undefined {
-        const sourceItem = this.__items.get(sourceId);
-        const sourceIO = sourceItem?.__getIOById(sourceIOId);
-        const targetItem = this.__items.get(targetId);
-        if (!sourceItem || !sourceIO || !targetItem) {
-            return undefined;
-        }
-        const recipes = targetItem.__possibleRecipesForIo(sourceIO);
-        const recipe = recipes[0];
-        if (!recipe) return undefined;
-        targetItem.__selectRecipe(recipe);
-        const targetIO = targetItem.__getIOByKey(sourceIO.key ?? '');
-        if (!targetIO) return undefined;
-        return this.__createLink(sourceItem, sourceIO, targetItem, targetIO, true);
+
+    createLink(sourceIoPortId: string, targetIoPortId: string): IOLinkModelBase | undefined {
+        return this.__createLink0(sourceIoPortId, targetIoPortId);
     }
 
-    createLink(connection: FactoryConnection, revertIfPossible?: boolean): IOLinkModelBase | undefined {
-        return this.__createLink0(connection, revertIfPossible);
-    }
-
-    __createLink0(connection: FactoryConnection, revertIfPossible?: boolean, snapshot?: IOLinkSnapshotBase) {
-        const sourceItem = this.__items.get(connection.sourceId);
-        const sourceIO = sourceItem?.__getIOById(connection.sourceIOId);
-        const targetItem = this.__items.get(connection.targetId);
-        const targetIO = targetItem?.__getIOById(connection.targetIOId);
-        if (!sourceItem || !sourceIO || !targetItem || !targetIO) {
+    __createLink0(sourceIoPortId: string, targetIoPortId: string, snapshot?: IOLinkSnapshotBase) {
+        const sourceIOPort = this.__ioPorts.get(sourceIoPortId);
+        const targetIOPort = this.__ioPorts.get(targetIoPortId);
+        if (!sourceIOPort || !targetIOPort) {
             return undefined;
         }
-        return this.__createLink(sourceItem, sourceIO, targetItem, targetIO, revertIfPossible, snapshot);
+        return this.__createLink(sourceIOPort, targetIOPort, snapshot);
     }
 
     __createLink(
-        sourceItem: FactoryModelBaseImpl,
-        sourceIO: RecipeIOModelBaseImpl,
-        targetItem: FactoryModelBaseImpl,
-        targetIO: RecipeIOModelBaseImpl,
-        revertIfPossible?: boolean,
+        sourceIOPort: RecipeIOModelBaseImpl,
+        targetIOPort: RecipeIOModelBaseImpl,
         snapshot?: IOLinkSnapshotBase
     ) {
-        if (!!sourceIO.isInput === !!targetIO.isInput || !sourceIO.isConnectable(targetIO)) {
+        if (!!sourceIOPort.isInput === !!targetIOPort.isInput || !sourceIOPort.isConnectable(targetIOPort)) {
             return undefined;
         }
-        const existingLink = sourceIO.__findAlreadyLinked(targetIO);
+        const existingLink = sourceIOPort.findAlreadyLinked(targetIOPort);
         if (existingLink) {
-            if (revertIfPossible) {
-                this.__links.delete(existingLink.linkId);
-                sourceIO.__deleteLink(existingLink.linkId);
-                targetIO.__deleteLink(existingLink.linkId);
-                this.__requestSolveGraph([sourceItem, targetItem]);
-                this.__linksGeneration++;
-            }
             return undefined;
         }
-        const input = sourceIO.isInput ? sourceIO : targetIO;
-        const output = sourceIO.isInput ? targetIO : sourceIO;
+        const input = sourceIOPort.isInput ? sourceIOPort : targetIOPort;
+        const output = targetIOPort.isInput ? targetIOPort : sourceIOPort;
         const link = this.__ioLinkConstructor(input, output, snapshot);
         this.__links.set(link.linkId, link);
         input.__addLink(link);
         output.__addLink(link);
-        this.__requestSolveGraph([sourceItem, targetItem]);
+        this.__requestSolveGraph([sourceIOPort.__factory, targetIOPort.__factory]);
         this.__linksGeneration++;
         return link;
     }
@@ -213,6 +177,20 @@ export abstract class FlowChartModelBaseImpl {
         this.__links.delete(link.linkId);
         this.__requestSolveGraph(changedItems);
         this.__linksGeneration++;
+    }
+
+    ioPortById(ioPortId: string): RecipeIOModelBase | undefined {
+        return this.__ioPortById(ioPortId);
+    }
+    __ioPortById(ioPortId: string) {
+        return this.__ioPorts.get(ioPortId);
+    }
+
+    __registerIoPorts(ioPorts: RecipeIOModelBaseImpl[]) {
+        ioPorts.forEach((port) => this.__ioPorts.set(port.ioPortId, port));
+    }
+    __unregisterIoPorts(ioPorts: RecipeIOModelBaseImpl[]) {
+        ioPorts.forEach((port) => this.__ioPorts.delete(port.ioPortId));
     }
 
     clear() {
@@ -297,7 +275,7 @@ export abstract class FlowChartModelBaseImpl {
         this.__solveEntireGraph = false;
         if (!solveEntireGraph) {
             //filter, because may be already deleted
-            changedItems = changedItems.filter((item) => this.__items.has(item.itemId));
+            changedItems = changedItems.filter((item) => this.__items.has(item.factoryId));
             if (!changedItems.length) return;
         }
 

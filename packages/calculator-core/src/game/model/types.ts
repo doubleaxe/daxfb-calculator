@@ -11,10 +11,3 @@ export type FactoryModelBase = PublicInterfaceOf<FactoryModelBaseImpl>;
 export type RecipeModelBase = PublicInterfaceOf<RecipeModelBaseImpl>;
 export type RecipeIOModelBase = PublicInterfaceOf<RecipeIOModelBaseImpl>;
 export type IOLinkModelBase = PublicInterfaceOf<IOLinkModelBaseImpl>;
-
-export type FactoryConnection = {
-    sourceId: string;
-    sourceIOId: string;
-    targetId: string;
-    targetIOId: string;
-};

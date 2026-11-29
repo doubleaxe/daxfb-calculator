@@ -41,15 +41,15 @@ export class IOLinkSnapshotBase extends SnapshotBase {
 
     protected __loadFromSnapshot(_options?: LoadFromSnapshotOptions) {
         const snapshot = this.snapshot;
-        const link = this.flowChart.__createLink0(snapshot, false, this);
+        const link = this.flowChart.__createLink0(snapshot.sourceIOId, snapshot.targetIOId, this);
         link?.__loadFromSnapshot(this);
         return link;
     }
 }
 
 export type RecipeIOSnapshotDataBase = {
-    readonly factoryItemId: string;
-    readonly itemId: string;
+    readonly factoryId: string;
+    readonly ioPortId: string;
     readonly key: string;
     readonly links: IOLinkSnapshotBase[];
 };
@@ -68,7 +68,7 @@ export class RecipeIOSnapshotBase extends SnapshotBase {
     protected __loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         const stage = options?.stage;
         const snapshot = this.snapshot;
-        const io = this.flowChart.__findIo(snapshot.factoryItemId, snapshot.itemId);
+        const io = this.flowChart.__ioPortById(snapshot.ioPortId);
         if (!io) return undefined;
         if (
             stage === undefined ||
@@ -84,7 +84,7 @@ export class RecipeIOSnapshotBase extends SnapshotBase {
 }
 
 export type RecipeSnapshotDataBase = {
-    readonly factoryItemId: string;
+    readonly factoryId: string;
     readonly input: RecipeIOSnapshotBase[];
     readonly key: string;
     readonly output: RecipeIOSnapshotBase[];
@@ -108,7 +108,7 @@ export class RecipeSnapshotBase extends SnapshotBase {
     protected __loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         const stage = options?.stage;
         const snapshot = this.snapshot;
-        const item = this.flowChart.__itemById(snapshot.factoryItemId);
+        const item = this.flowChart.__itemById(snapshot.factoryId);
         if (!item) return undefined;
 
         let recipe: RecipeModelBaseImpl | undefined;
@@ -159,8 +159,8 @@ export class RecipeSnapshotBase extends SnapshotBase {
 
 export type FactorySnapshotDataBase = {
     readonly count: number;
+    readonly factoryId: string;
     readonly isFlipped: boolean;
-    readonly itemId: string;
     readonly key: string;
     readonly locked: boolean;
     readonly position: XYPosition;
@@ -191,7 +191,7 @@ export class FactorySnapshotBase extends SnapshotBase {
         }
         snapshot.recipe?.loadFromSnapshot(options);
 
-        item ??= this.flowChart.__itemById(snapshot.itemId);
+        item ??= this.flowChart.__itemById(snapshot.factoryId);
         return item;
     }
 }

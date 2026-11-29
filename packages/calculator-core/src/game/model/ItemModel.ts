@@ -3,13 +3,13 @@ import type { FlowChartModelBaseImpl } from './FlowChartModel.js';
 import { newId } from './internal/internal.js';
 
 export class ItemModelBaseImpl {
-    readonly itemId;
+    protected readonly __itemId;
     protected readonly __item;
     readonly __flowChart;
 
     constructor(__flowChart: FlowChartModelBaseImpl, __item?: GameItemBase, itemId?: string) {
         this.__flowChart = __flowChart;
-        this.itemId = newId(itemId);
+        this.__itemId = newId(itemId);
         this.__item = __item;
     }
 
