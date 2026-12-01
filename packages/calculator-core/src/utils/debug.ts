@@ -1,6 +1,16 @@
 import type { Values } from '@daxfb/shared/types/UtilityTypes.js';
 
-export const __DEBUG__ = import.meta.env.DEV;
+/// <reference types="vite/client" />
+declare global {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+    interface ImportMeta {
+        readonly env?: {
+            readonly DEV?: boolean;
+        };
+    }
+}
+
+export const __DEBUG__ = !!import.meta.env?.DEV;
 
 export const LOG = {
     TRACE: 1,

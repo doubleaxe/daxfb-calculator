@@ -189,9 +189,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
-      vite:
-        specifier: 'catalog:'
-        version: 7.3.6(@types/node@24.13.4)
 
   packages/calculator-games/coi:
     dependencies:

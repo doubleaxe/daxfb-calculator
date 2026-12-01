@@ -22,17 +22,17 @@ const menu = useTemplateRef<MenuMethods | null>('menu');
 const items = computed<MenuItem[]>(() => [
     {
         label: 'Flip',
-        command: () => historyManager.execute(new FlipFactoryAction(data.itemId)),
+        command: () => historyManager.execute(new FlipFactoryAction(data.factoryId)),
         iconComponent: PhFlipHorizontal,
     },
     {
         label: 'Delete all links',
-        command: () => historyManager.execute(new DeleteAllLinksAction(data.itemId)),
+        command: () => historyManager.execute(new DeleteAllLinksAction(data.factoryId)),
         iconComponent: PhLinkBreak,
     },
     {
         label: 'Delete',
-        command: () => historyManager.execute(new DeleteFactoryAction(data.itemId)),
+        command: () => historyManager.execute(new DeleteFactoryAction(data.factoryId)),
         iconComponent: PhTrash,
     },
 ]);

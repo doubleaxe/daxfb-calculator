@@ -38,7 +38,7 @@ const handleType = computed(() => (flowConnectionState.origin?.isInput ? 'source
 watch(
     () => data.status,
     () => {
-        updateNodeInternals([data.itemId]);
+        updateNodeInternals([data.factoryId]);
     },
     { flush: 'post' }
 );
@@ -86,7 +86,7 @@ watch(
             <ConnectionMarkerForFactory :status="data.status" :show-wrench="hasRecipeMenu" />
             <Handle
                 v-if="showHandle"
-                :id="data.itemId"
+                :id="data.factoryId"
                 :class="
                     css({
                         position: 'absolute',

@@ -19,16 +19,16 @@ export class ToggleLinkAutoAction extends ActionBase {
         if (!flowChart) return;
         if (this.__actions === undefined) {
             const sourceIoPort = flowChart.ioPortById(this.__sourceIoPortId);
-            const targetFactory = flowChart.itemById(this.__targetFactoryId);
+            const targetFactory = flowChart.factoryById(this.__targetFactoryId);
             if (!sourceIoPort || !targetFactory) return;
 
-            const recipes = targetFactory.possibleRecipesForIo(sourceIoPort);
+            const recipes = targetFactory.possibleRecipesForIoPort(sourceIoPort);
             const recipeKeyFirst = recipes[0];
             if (recipes.some((recipeKey) => targetFactory.selectedRecipe?.key === recipeKey)) {
                 // already selected, just toggle link
-                const targetIO = targetFactory.getIOPortByKey(sourceIoPort.key ?? '');
-                if (targetIO) {
-                    const action = new ToggleLinkAction(this.__sourceIoPortId, targetIO.ioPortId);
+                const targetIoPort = targetFactory.getIoPortByKey(sourceIoPort.key ?? '');
+                if (targetIoPort) {
+                    const action = new ToggleLinkAction(this.__sourceIoPortId, targetIoPort.ioPortId);
                     action.init(flowChart);
                     action.redo();
                     this.__actions = [action];
@@ -42,9 +42,9 @@ export class ToggleLinkAutoAction extends ActionBase {
                 actions.push(action);
                 // no need to toggle link, if we have to select recipe, then link is never there
                 // we already switched recipe
-                const targetIO = targetFactory.getIOPortByKey(sourceIoPort.key ?? '');
-                if (targetIO) {
-                    action = new CreateLinkAction(this.__sourceIoPortId, targetIO.ioPortId);
+                const targetIoPort = targetFactory.getIoPortByKey(sourceIoPort.key ?? '');
+                if (targetIoPort) {
+                    action = new CreateLinkAction(this.__sourceIoPortId, targetIoPort.ioPortId);
                     action.init(flowChart);
                     action.redo();
                     actions.push(action);

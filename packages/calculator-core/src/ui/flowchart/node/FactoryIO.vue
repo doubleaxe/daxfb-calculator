@@ -10,21 +10,21 @@ import GameIcon from '#core/ui/components/GameIcon.vue';
 
 import IOConnectionMarker from './ConnectionMarkerForIO.vue';
 
-const { io } = defineProps<{
-    io: RecipeIOModelBase;
+const { ioPort } = defineProps<{
+    ioPort: RecipeIOModelBase;
 }>();
 
-const isLtr = computed(() => (io.isFlipped ? !io.isInput : io.isInput));
+const isLtr = computed(() => (ioPort.isFlipped ? !ioPort.isInput : ioPort.isInput));
 const edgePosition = computed(() => (isLtr.value ? Position.Left : Position.Right));
 
-const flowMax = computed(() => io.formatCombinedFlowMax());
-const flowTotal = computed(() => io.formatCombinedFlowTotal());
+const flowMax = computed(() => ioPort.formatCombinedFlowMax());
+const flowTotal = computed(() => ioPort.formatCombinedFlowTotal());
 </script>
 
 <template>
     <div :class="stack({ alignItems: 'center', direction: isLtr ? 'row' : 'row-reverse' })">
         <div
-            :aria-selected="io.status === EdgeStatus.ConnectionOrigin"
+            :aria-selected="ioPort.status === EdgeStatus.ConnectionOrigin"
             :class="
                 cx(
                     css({ position: 'relative', borderRadius: 'lg', borderColor: 'transparent' }),
@@ -32,11 +32,11 @@ const flowTotal = computed(() => io.formatCombinedFlowTotal());
                 )
             "
             data-hoverable
-            :data-item="io.key"
+            :data-item="ioPort.key"
         >
-            <GameIcon :image="io.image" />
+            <GameIcon :image="ioPort.image" />
             <Handle
-                :id="io.itemId"
+                :id="ioPort.ioPortId"
                 :class="
                     css({
                         position: 'absolute',
@@ -56,9 +56,9 @@ const flowTotal = computed(() => io.formatCombinedFlowTotal());
                 connectable-end
                 connectable-start
                 :position="edgePosition"
-                :type="io.isInput ? 'target' : 'source'"
+                :type="ioPort.isInput ? 'target' : 'source'"
             >
-                <IOConnectionMarker :status="io.status" />
+                <IOConnectionMarker :status="ioPort.status" />
             </Handle>
         </div>
         <div

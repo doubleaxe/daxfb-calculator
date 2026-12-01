@@ -17,9 +17,9 @@ export class GlpkGraphSolver {
         return this.glpkInstance!;
     }
 
-    public async solve(items: FactoryModelBase[], links: IOLinkModelBase[]) {
+    public async solve(factories: FactoryModelBase[], links: IOLinkModelBase[]) {
         const glpk = await this.getGlpk();
-        const lp = this.generateLp(glpk, items, links);
+        const lp = this.generateLp(glpk, factories, links);
 
         const result = await glpk.solve(lp, {
             // Suppress stdout
@@ -30,22 +30,22 @@ export class GlpkGraphSolver {
 
         const status = result.result?.status;
         const isOptimal = status === glpk.GLP_OPT || status === glpk.GLP_FEAS;
-        this.applySolution(isOptimal, result.result?.vars ?? {}, items, links);
+        this.applySolution(isOptimal, result.result?.vars ?? {}, factories, links);
     }
 
-    private generateLp(glpk: GlpkType, items: FactoryModelBase[], links: IOLinkModelBase[]): LP {
+    private generateLp(glpk: GlpkType, factories: FactoryModelBase[], links: IOLinkModelBase[]): LP {
         const objectiveVars: LP['objective']['vars'] = [];
         const subjectTo: LP['subjectTo'] = [];
         const bounds: NonNullable<LP['bounds']> = [];
 
         // 1. OBJECTIVE
-        const hasAnyTarget = items.some((i) => !i.locked && i.weight !== undefined);
+        const hasAnyTarget = factories.some((factory) => !factory.locked && factory.weight !== undefined);
 
-        for (const item of items) {
-            if (item.locked) continue;
-            const weight = hasAnyTarget ? (item.weight ?? 0) : 1;
+        for (const factory of factories) {
+            if (factory.locked) continue;
+            const weight = hasAnyTarget ? (factory.weight ?? 0) : 1;
             if (weight !== 0) {
-                objectiveVars.push({ name: `m_${item.itemId}`, coef: weight });
+                objectiveVars.push({ name: `m_${factory.factoryId}`, coef: weight });
             }
         }
 
@@ -59,19 +59,19 @@ export class GlpkGraphSolver {
 
         // Add heavy penalty to sinks (surplus) and sources (deficits)
         // only penalize internal bottlenecks
-        for (const item of items) {
-            for (const outIo of item.selectedRecipe?.output ?? []) {
-                if (outIo.linksCount > 0) {
+        for (const factory of factories) {
+            for (const outIoPort of factory.selectedRecipe?.output ?? []) {
+                if (outIoPort.linksCount > 0) {
                     objectiveVars.push({
-                        name: `sink_${outIo.itemId}`,
+                        name: `sink_${outIoPort.ioPortId}`,
                         coef: -GlpkGraphSolver.SLACK_PENALTY,
                     });
                 }
             }
-            for (const inIo of item.selectedRecipe?.input ?? []) {
-                if (inIo.linksCount > 0) {
+            for (const inIoPort of factory.selectedRecipe?.input ?? []) {
+                if (inIoPort.linksCount > 0) {
                     objectiveVars.push({
-                        name: `src_${inIo.itemId}`,
+                        name: `src_${inIoPort.ioPortId}`,
                         coef: -GlpkGraphSolver.SLACK_PENALTY,
                     });
                 }
@@ -79,19 +79,19 @@ export class GlpkGraphSolver {
         }
 
         // 2. CONSTRAINTS
-        for (const item of items) {
-            const mKey = item.itemId;
+        for (const factory of factories) {
+            const mKey = factory.factoryId;
 
-            for (const outIo of item.selectedRecipe?.output ?? []) {
-                const outKey = outIo.itemId;
+            for (const outIoPort of factory.selectedRecipe?.output ?? []) {
+                const outKey = outIoPort.ioPortId;
                 const vars: LP['subjectTo'][number]['vars'] = [];
 
-                for (const link of outIo.links) {
+                for (const link of outIoPort.links) {
                     vars.push({ name: `l_${link.linkId}`, coef: -1 });
                 }
 
                 vars.push({ name: `sink_${outKey}`, coef: -1 });
-                vars.push({ name: `m_${mKey}`, coef: outIo.flowMax });
+                vars.push({ name: `m_${mKey}`, coef: outIoPort.flowMax });
                 subjectTo.push({
                     name: `c_out_${outKey}`,
                     vars,
@@ -99,16 +99,16 @@ export class GlpkGraphSolver {
                 });
             }
 
-            for (const inIo of item.selectedRecipe?.input ?? []) {
-                const inKey = inIo.itemId;
+            for (const inIoPort of factory.selectedRecipe?.input ?? []) {
+                const inKey = inIoPort.ioPortId;
                 const vars: LP['subjectTo'][number]['vars'] = [];
 
-                for (const link of inIo.links) {
+                for (const link of inIoPort.links) {
                     vars.push({ name: `l_${link.linkId}`, coef: 1 });
                 }
 
                 vars.push({ name: `src_${inKey}`, coef: 1 });
-                vars.push({ name: `m_${mKey}`, coef: -inIo.flowMax });
+                vars.push({ name: `m_${mKey}`, coef: -inIoPort.flowMax });
                 subjectTo.push({
                     name: `c_in_${inKey}`,
                     vars,
@@ -118,11 +118,11 @@ export class GlpkGraphSolver {
         }
 
         // 3. BOUNDS
-        for (const item of items) {
-            const name = `m_${item.itemId}`;
-            const targetCount = item.count ?? 1;
+        for (const factory of factories) {
+            const name = `m_${factory.factoryId}`;
+            const targetCount = factory.count ?? 1;
 
-            if (item.locked) {
+            if (factory.locked) {
                 bounds.push({ name, type: glpk.GLP_FX, lb: targetCount, ub: targetCount });
             } else {
                 bounds.push({ name, type: glpk.GLP_DB, lb: 0, ub: targetCount });
@@ -133,12 +133,12 @@ export class GlpkGraphSolver {
             bounds.push({ name: `l_${link.linkId}`, type: glpk.GLP_LO, lb: 0, ub: 0 });
         }
 
-        for (const item of items) {
-            for (const outIo of item.selectedRecipe?.output ?? []) {
-                bounds.push({ name: `sink_${outIo.itemId}`, type: glpk.GLP_LO, lb: 0, ub: 0 });
+        for (const factory of factories) {
+            for (const outIoPort of factory.selectedRecipe?.output ?? []) {
+                bounds.push({ name: `sink_${outIoPort.ioPortId}`, type: glpk.GLP_LO, lb: 0, ub: 0 });
             }
-            for (const inIo of item.selectedRecipe?.input ?? []) {
-                bounds.push({ name: `src_${inIo.itemId}`, type: glpk.GLP_LO, lb: 0, ub: 0 });
+            for (const inIoPort of factory.selectedRecipe?.input ?? []) {
+                bounds.push({ name: `src_${inIoPort.ioPortId}`, type: glpk.GLP_LO, lb: 0, ub: 0 });
             }
         }
 
@@ -157,14 +157,14 @@ export class GlpkGraphSolver {
     private applySolution(
         isOptimal: boolean,
         vars: Record<string, number>,
-        items: FactoryModelBase[],
+        factories: FactoryModelBase[],
         links: IOLinkModelBase[]
     ) {
         // Apply factory rates
-        for (const item of items) {
-            const val = vars[`m_${item.itemId}`] ?? 0;
-            item.setSolvedCount(isOptimal ? Math.max(0, val) : 0);
-            item.resetSolutionStatus();
+        for (const factory of factories) {
+            const val = vars[`m_${factory.factoryId}`] ?? 0;
+            factory.setSolvedCount(isOptimal ? Math.max(0, val) : 0);
+            factory.resetSolutionStatus();
         }
 
         // Apply link flows directly
@@ -174,32 +174,32 @@ export class GlpkGraphSolver {
         }
 
         if (!isOptimal) {
-            for (const item of items) item.chainContainsError = true;
+            for (const factory of factories) factory.chainContainsError = true;
             return;
         }
 
         // Evaluate slack activation for unbalanced ports
-        for (const item of items) {
+        for (const factory of factories) {
             let hasUnbalancedSlack = false;
 
-            for (const outIo of item.selectedRecipe?.output ?? []) {
-                const sinkFlow = vars[`sink_${outIo.itemId}`] ?? 0;
-                if (outIo.linksCount > 0 && sinkFlow > GlpkGraphSolver.SINK_FLOW_EPSILON) {
-                    outIo.setCausesSolvingError(true);
+            for (const outIoPort of factory.selectedRecipe?.output ?? []) {
+                const sinkFlow = vars[`sink_${outIoPort.ioPortId}`] ?? 0;
+                if (outIoPort.linksCount > 0 && sinkFlow > GlpkGraphSolver.SINK_FLOW_EPSILON) {
+                    outIoPort.setCausesSolvingError(true);
                     hasUnbalancedSlack = true;
                 }
             }
 
-            for (const inIo of item.selectedRecipe?.input ?? []) {
-                const srcFlow = vars[`src_${inIo.itemId}`] ?? 0;
-                if (inIo.linksCount > 0 && srcFlow > GlpkGraphSolver.SINK_FLOW_EPSILON) {
-                    inIo.setCausesSolvingError(true);
+            for (const inIoPort of factory.selectedRecipe?.input ?? []) {
+                const srcFlow = vars[`src_${inIoPort.ioPortId}`] ?? 0;
+                if (inIoPort.linksCount > 0 && srcFlow > GlpkGraphSolver.SINK_FLOW_EPSILON) {
+                    inIoPort.setCausesSolvingError(true);
                     hasUnbalancedSlack = true;
                 }
             }
 
             if (hasUnbalancedSlack) {
-                item.chainContainsError = true;
+                factory.chainContainsError = true;
             }
         }
     }

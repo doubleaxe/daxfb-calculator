@@ -6,7 +6,7 @@ import { ActionBase } from '../Action.js';
 export class AddFactoryAction extends ActionBase {
     protected readonly __key: string;
     protected readonly __position: XYPosition;
-    private __itemIdAdded: string | undefined;
+    private __factoryIdAdded: string | undefined;
     private __snapshotRedo: FactorySnapshotBase | undefined;
 
     constructor(key: string, position: XYPosition) {
@@ -20,15 +20,15 @@ export class AddFactoryAction extends ActionBase {
             this.__snapshotRedo.loadFromSnapshot();
             return;
         }
-        const factory = this.__flowChartModel?.addItem(this.__key);
+        const factory = this.__flowChartModel?.addFactory(this.__key);
         if (!factory) return;
         factory.setPosition(this.__position);
-        this.__itemIdAdded = factory.itemId;
+        this.__factoryIdAdded = factory.factoryId;
     }
     override undo() {
-        const factory = this.__flowChartModel?.itemById(this.__itemIdAdded ?? '');
+        const factory = this.__flowChartModel?.factoryById(this.__factoryIdAdded ?? '');
         if (!factory) return;
         this.__snapshotRedo ??= factory.saveToSnapshot();
-        factory.deleteItem();
+        factory.deleteFactory();
     }
 }

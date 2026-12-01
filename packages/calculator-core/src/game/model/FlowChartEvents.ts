@@ -7,7 +7,7 @@ export type FlowChartEventsBase = {
     paneClickAnywhere: (event: MouseEvent) => void;
     panePointerLeave: (event: PointerEvent) => void;
     panePointerOver: (event: PointerEvent) => void;
-    solveGraph: (changedItems: FactoryModelBase[]) => void;
+    solveGraph: (changedFactories: FactoryModelBase[]) => void;
 };
 
 export function useFlowChartEvents(subscriber: () => Unsubscribe[]) {

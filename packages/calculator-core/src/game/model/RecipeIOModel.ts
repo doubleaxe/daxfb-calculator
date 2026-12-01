@@ -22,23 +22,23 @@ export abstract class RecipeIOModelBaseImpl extends ItemModelBaseImpl {
 
     readonly isInput;
 
-    protected readonly __io;
+    protected readonly __ioPort;
     readonly __recipe;
     protected readonly __links = new Map<string, IOLinkModelBaseImpl>();
 
-    constructor(__recipe: RecipeModelBaseImpl, __io: GameRecipeIOBase, snapshot: RecipeIOSnapshotBase | undefined) {
-        super(__recipe.__factory.__flowChart, __io.product, snapshot?.snapshot.ioPortId);
+    constructor(__recipe: RecipeModelBaseImpl, __ioPort: GameRecipeIOBase, snapshot: RecipeIOSnapshotBase | undefined) {
+        super(__recipe.__factory.__flowChart, __ioPort.product, snapshot?.snapshot.ioPortId);
 
-        this.__io = __io;
+        this.__ioPort = __ioPort;
         this.__recipe = __recipe;
-        this.isInput = __io.isInput;
+        this.isInput = __ioPort.isInput;
     }
 
     get ioPortId() {
         return this.__itemId;
     }
     get isHidden() {
-        return !!(this.__io.flags & GameRecipeIOFlagsBase.Hidden);
+        return !!(this.__ioPort.flags & GameRecipeIOFlagsBase.Hidden);
     }
     get isFlipped() {
         return this.__recipe.__factory.isFlipped;
@@ -68,9 +68,9 @@ export abstract class RecipeIOModelBaseImpl extends ItemModelBaseImpl {
     }
 
     get flowMax() {
-        const time = this.__io.recipe.time;
-        if (!time) return this.__io.count;
-        return (this.__io.count * 60) / time;
+        const time = this.__ioPort.recipe.time;
+        if (!time) return this.__ioPort.count;
+        return (this.__ioPort.count * 60) / time;
     }
     get __combinedFlowMax() {
         return this.flowMax * this.__factory.count;
@@ -119,17 +119,17 @@ export abstract class RecipeIOModelBaseImpl extends ItemModelBaseImpl {
         const __links = [...this.__links.values()];
         __links.forEach((link) => link.deleteLink());
     }
-    __copySimilarLinksTo(targetIo: RecipeIOModelBaseImpl) {
+    __copySimilarLinksTo(targetIoPort: RecipeIOModelBaseImpl) {
         const __flowChart = this.__factory.__flowChart;
         for (const link of this.__links.values()) {
             const otherSide = link.__getOtherSide(this);
             if (!otherSide) continue;
-            __flowChart.__createLink(otherSide, targetIo);
+            __flowChart.__createLink(otherSide, targetIoPort);
         }
     }
 
     saveToSnapshot() {
-        const snapshot = this.__flowChart.__snapshotFactory.newRecipeIOSnapshot({
+        const snapshot = this.__flowChart.__snapshotFactory.newRecipeIoPortSnapshot({
             ioPortId: this.ioPortId,
             factoryId: this.__factory.factoryId,
             key: this.key ?? '',

@@ -6,23 +6,23 @@ import type { FactoryModelBase, IOLinkModelBase } from '../model/index.js';
 
 /**
  * Standard, textbook Tarjan's algorithm on directed edges.
- * Marks item.partOfCycle = true for any node in an SCC of size > 1
+ * Marks factory.partOfCycle = true for any node in an SCC of size > 1
  * or any node with a self-loop.
  */
-export function detectCycles(items: FactoryModelBase[], links: IOLinkModelBase[]): FactoryModelBase[][] {
-    const itemMap = new Map<string, FactoryModelBase>();
+export function detectCycles(factories: FactoryModelBase[], links: IOLinkModelBase[]): FactoryModelBase[][] {
+    const factoryMap = new Map<string, FactoryModelBase>();
     const outAdj = new Map<string, Set<string>>();
 
-    for (const item of items) {
-        itemMap.set(item.itemId, item);
-        outAdj.set(item.itemId, new Set());
-        item.partOfCycle = false;
+    for (const factory of factories) {
+        factoryMap.set(factory.factoryId, factory);
+        outAdj.set(factory.factoryId, new Set());
+        factory.partOfCycle = false;
     }
 
     for (const link of links) {
-        const from = link.output?.factory?.itemId;
-        const to = link.input?.factory?.itemId;
-        if (from && to && itemMap.has(from) && itemMap.has(to)) {
+        const from = link.output?.factory?.factoryId;
+        const to = link.input?.factory?.factoryId;
+        if (from && to && factoryMap.has(from) && factoryMap.has(to)) {
             outAdj.get(from)!.add(to);
         }
     }
@@ -57,7 +57,7 @@ export function detectCycles(items: FactoryModelBase[], links: IOLinkModelBase[]
             do {
                 w = stack.pop()!;
                 onStack.delete(w);
-                scc.push(itemMap.get(w)!);
+                scc.push(factoryMap.get(w)!);
             } while (w !== u);
 
             // A cycle is an SCC with >1 nodes, or a 1-node self-loop
@@ -71,9 +71,9 @@ export function detectCycles(items: FactoryModelBase[], links: IOLinkModelBase[]
         }
     }
 
-    for (const itemKey of itemMap.keys()) {
-        if (!indices.has(itemKey)) {
-            strongConnect(itemKey);
+    for (const factoryId of factoryMap.keys()) {
+        if (!indices.has(factoryId)) {
+            strongConnect(factoryId);
         }
     }
 

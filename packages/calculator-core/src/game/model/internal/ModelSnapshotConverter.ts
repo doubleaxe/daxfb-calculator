@@ -8,11 +8,14 @@ import type {
     RecipeIOSnapshotBase,
     RecipeSnapshotBase,
 } from '../ModelSnapshot.js';
-import { getNextId, newId, normalizeItemPositions, type XYPosition } from './internal.js';
+import { getNextId, newId, normalizeFactoryPositions, type XYPosition } from './internal.js';
 import type { SerializedFactory, SerializedFlowChart, SerializedLink, SerializedOrder } from './ModelSerialized.js';
 import type { ModelSnapshotFactoryBase } from './ModelSnapshotFactory.js';
 
-type IOMap = Map<string, { factory: FactorySnapshotBase; io: RecipeIOSnapshotBase; recipe: RecipeSnapshotBase }>;
+type IoPortMap = Map<
+    string,
+    { factory: FactorySnapshotBase; ioPort: RecipeIOSnapshotBase; recipe: RecipeSnapshotBase }
+>;
 
 type ConvertedRecipe = {
     input: RecipeIOSnapshotBase[];
@@ -34,25 +37,25 @@ export class ModelSnapshotToSerializedCompactFormBase {
 
     toSerializedCompactForm(flowChartSnapshot: FlowChartSnapshotBase): SerializedFlowChart {
         //normalize positions before saving
-        const items = flowChartSnapshot.snapshot.items;
-        const itemIndexes = new Map(items.map((item, index) => [item.snapshot.itemId, index]));
-        const { minItemXY: offsetBy } = normalizeItemPositions(items.map(({ snapshot }) => snapshot));
+        const factories = flowChartSnapshot.snapshot.factories;
+        const factoryIndexes = new Map(factories.map((factory, index) => [factory.snapshot.factoryId, index]));
+        const { minFactoryXY: offsetBy } = normalizeFactoryPositions(factories.map(({ snapshot }) => snapshot));
 
-        const ioMap = new Map<
+        const ioPortMap = new Map<
             string,
-            { factory: FactorySnapshotBase; io: RecipeIOSnapshotBase; recipe: RecipeSnapshotBase }
+            { factory: FactorySnapshotBase; ioPort: RecipeIOSnapshotBase; recipe: RecipeSnapshotBase }
         >();
-        for (const factory of items) {
+        for (const factory of factories) {
             const recipe = factory.snapshot.recipe;
             if (!recipe) continue;
-            for (const io of [...recipe.snapshot.input, ...recipe.snapshot.output]) {
-                ioMap.set(io.snapshot.itemId, { factory, io, recipe });
+            for (const ioPort of [...recipe.snapshot.input, ...recipe.snapshot.output]) {
+                ioPortMap.set(ioPort.snapshot.ioPortId, { factory, ioPort, recipe });
             }
         }
 
         const links: IOLinkSnapshotBase[] = [];
-        for (const io of ioMap.values()) {
-            for (const link of io.io.snapshot.links) {
+        for (const ioPortEntry of ioPortMap.values()) {
+            for (const link of ioPortEntry.ioPort.snapshot.links) {
                 links.push(link);
             }
         }
@@ -63,8 +66,8 @@ export class ModelSnapshotToSerializedCompactFormBase {
                 g: description.shortName,
                 v: description.saveVersion,
             },
-            i: items.map((item) => this.factoryToSerializedCompactForm(item, offsetBy)),
-            l: links.map((link) => this.ioLinkToSerializedCompactForm(link, itemIndexes, ioMap)),
+            i: factories.map((factory) => this.factoryToSerializedCompactForm(factory, offsetBy)),
+            l: links.map((link) => this.ioLinkToSerializedCompactForm(link, factoryIndexes, ioPortMap)),
         };
     }
 
@@ -107,38 +110,38 @@ export class ModelSnapshotToSerializedCompactFormBase {
     }
 
     protected __saveIoOrder(original: GameRecipeIOBase[], user: RecipeIOSnapshotBase[]): number[] | undefined {
-        const hasOriginalOrder = original.every((io, index) => user[index]?.snapshot.key === io.key);
+        const hasOriginalOrder = original.every((ioPort, index) => user[index]?.snapshot.key === ioPort.key);
         if (hasOriginalOrder) return undefined;
-        const originalIndexes = new Map<string, number>(original.map((io, index) => [io.key, index]));
-        return user.map((io, index) => originalIndexes.get(io.snapshot.key) ?? index);
+        const originalIndexes = new Map<string, number>(original.map((ioPort, index) => [ioPort.key, index]));
+        return user.map((ioPort, index) => originalIndexes.get(ioPort.snapshot.key) ?? index);
     }
 
     protected ioLinkToSerializedCompactForm(
         ioLinkSnapshot: IOLinkSnapshotBase,
-        itemIndexes: Map<string, number>,
-        ioMap: IOMap
+        factoryIndexes: Map<string, number>,
+        ioPortMap: IoPortMap
     ): SerializedLink {
         const snapshot = ioLinkSnapshot.snapshot;
-        const source = ioMap.get(snapshot.sourceIOId);
-        const target = ioMap.get(snapshot.targetIOId);
+        const source = ioPortMap.get(snapshot.sourceIoPortId);
+        const target = ioPortMap.get(snapshot.targetIoPortId);
         const sourceRecipe = source ? this.__getGameRecipe(source.factory, source.recipe) : undefined;
         const targetRecipe = target ? this.__getGameRecipe(target.factory, target.recipe) : undefined;
-        const inputIndex = itemIndexes.get(target?.factory.snapshot.key ?? '') ?? 0;
-        const outputIndex = itemIndexes.get(source?.factory.snapshot.key ?? '') ?? 0;
-        //if we can link by multiple paths for same item - then link is ambiguous
+        const inputIndex = factoryIndexes.get(target?.factory.snapshot.key ?? '') ?? 0;
+        const outputIndex = factoryIndexes.get(source?.factory.snapshot.key ?? '') ?? 0;
+        //if we can link by multiple paths for same io port - then link is ambiguous
         //we should store name as well in this case
         let isAmbiguous = false;
         if (sourceRecipe && targetRecipe) {
-            const inputKeys = new Set(targetRecipe.input.map((io) => io.key));
-            const similarIo = sourceRecipe.output.reduce((sum, i) => {
-                if (inputKeys.has(i.key ?? '')) sum++;
+            const inputKeys = new Set(targetRecipe.input.map((ioPort) => ioPort.key));
+            const similarIoPort = sourceRecipe.output.reduce((sum, ioPort) => {
+                if (inputKeys.has(ioPort.key ?? '')) sum++;
                 return sum;
             }, 0);
-            isAmbiguous = similarIo > 1;
+            isAmbiguous = similarIoPort > 1;
         }
         return {
             l: [inputIndex, outputIndex],
-            n: isAmbiguous ? target?.io.snapshot.key : undefined,
+            n: isAmbiguous ? target?.ioPort.snapshot.key : undefined,
         };
     }
 
@@ -172,12 +175,12 @@ export class ModelSnapshotFromSerializedCompactFormBase {
             );
         }
 
-        const items: FactorySnapshotBase[] = [];
+        const factories: FactorySnapshotBase[] = [];
         const factoryEntries = new Map<number, SerializedFactoryEntry>();
         serializedFlowChart.i.forEach((i, index) => {
             const entry = this.factoryFromSerializedCompactForm(i, errorCollector);
             if (!entry) return;
-            items.push(entry.factory);
+            factories.push(entry.factory);
             factoryEntries.set(index, entry);
         });
 
@@ -189,7 +192,7 @@ export class ModelSnapshotFromSerializedCompactFormBase {
         return this.snapshotFactory.newFlowChartSnapshot({
             nextId: getNextId(),
             chartName: '',
-            items,
+            factories,
         });
     }
 
@@ -203,12 +206,12 @@ export class ModelSnapshotFromSerializedCompactFormBase {
             errorCollector.collectError(`Invalid item id "${factory.n}"`);
             return undefined;
         }
-        const factoryItemId = newId();
-        const recipe = this.recipeFromSerializedCompactForm(factory, factoryItemId, errorCollector);
+        const factoryId = newId();
+        const recipe = this.recipeFromSerializedCompactForm(factory, factoryId, errorCollector);
         const factorySnapshot = this.snapshotFactory.newFactorySnapshot({
             count: factory.c ?? 1,
             isFlipped: !!factory.f,
-            itemId: factoryItemId,
+            factoryId,
             key: factory.n,
             locked: !!factory.l,
             position: {
@@ -223,7 +226,7 @@ export class ModelSnapshotFromSerializedCompactFormBase {
 
     protected recipeFromSerializedCompactForm(
         factory: SerializedFactory,
-        factoryItemId: string,
+        factoryId: string,
         errorCollector: ErrorCollector
     ): ConvertedRecipe {
         const empty: ConvertedRecipe = { input: [], output: [] };
@@ -237,24 +240,24 @@ export class ModelSnapshotFromSerializedCompactFormBase {
             return empty;
         }
 
-        const input = this.__applyIoOrder(recipe.input, factory.o1).map((io) =>
-            this.snapshotFactory.newRecipeIOSnapshot({
-                itemId: newId(),
-                factoryItemId,
-                key: io.key,
+        const input = this.__applyIoOrder(recipe.input, factory.o1).map((ioPort) =>
+            this.snapshotFactory.newRecipeIoPortSnapshot({
+                ioPortId: newId(),
+                factoryId,
+                key: ioPort.key,
                 links: [],
             })
         );
-        const output = this.__applyIoOrder(recipe.output, factory.o2).map((io) =>
-            this.snapshotFactory.newRecipeIOSnapshot({
-                itemId: newId(),
-                factoryItemId,
-                key: io.key,
+        const output = this.__applyIoOrder(recipe.output, factory.o2).map((ioPort) =>
+            this.snapshotFactory.newRecipeIoPortSnapshot({
+                ioPortId: newId(),
+                factoryId,
+                key: ioPort.key,
                 links: [],
             })
         );
         const recipeSnapshot = this.snapshotFactory.newRecipeSnapshot({
-            factoryItemId,
+            factoryId,
             input,
             key: recipe.key,
             output,
@@ -273,7 +276,7 @@ export class ModelSnapshotFromSerializedCompactFormBase {
         //in this case we may connect by either end
         //generator output to electric engine
         //or electric engine output to generator
-        //which end is connected is determined by io order
+        //which end is connected is determined by io port order
         const inputEntry = factoryEntries.get(link.l[0] ?? -1);
         const outputEntry = factoryEntries.get(link.l[1] ?? -1);
         if (!inputEntry || !outputEntry) {
@@ -281,32 +284,32 @@ export class ModelSnapshotFromSerializedCompactFormBase {
             errorCollector.collectError(`Invalid link "${link.l[0]}" => "${link.l[1]}"`);
             return undefined;
         }
-        //if we can link by multiple paths for same item - then link is ambiguous
+        //if we can link by multiple paths for same io port - then link is ambiguous
         //we should restore saved name
-        const inputIos = link.n
-            ? inputEntry.recipe.input.filter((io) => io.snapshot.key === link.n)
+        const inputIoPorts = link.n
+            ? inputEntry.recipe.input.filter((ioPort) => ioPort.snapshot.key === link.n)
             : inputEntry.recipe.input;
-        const outputIos = link.n
-            ? outputEntry.recipe.output.filter((io) => io.snapshot.key === link.n)
+        const outputIoPorts = link.n
+            ? outputEntry.recipe.output.filter((ioPort) => ioPort.snapshot.key === link.n)
             : outputEntry.recipe.output;
 
-        for (const inputIo of inputIos) {
-            const outputIo = outputIos.find((io) => {
-                if (io.snapshot.key !== inputIo.snapshot.key) return false;
-                return !usedPairs.has(`${inputIo.snapshot.itemId}|${io.snapshot.itemId}`);
+        for (const inputIoPort of inputIoPorts) {
+            const outputIoPort = outputIoPorts.find((ioPort) => {
+                if (ioPort.snapshot.key !== inputIoPort.snapshot.key) return false;
+                return !usedPairs.has(`${inputIoPort.snapshot.ioPortId}|${ioPort.snapshot.ioPortId}`);
             });
-            if (!outputIo) continue;
+            if (!outputIoPort) continue;
 
-            usedPairs.add(`${inputIo.snapshot.itemId}|${outputIo.snapshot.itemId}`);
+            usedPairs.add(`${inputIoPort.snapshot.ioPortId}|${outputIoPort.snapshot.ioPortId}`);
             const loadedLink = this.snapshotFactory.newIOLinkSnapshot({
                 linkId: newId(),
-                sourceIOId: outputIo.snapshot.itemId,
-                sourceId: outputEntry.factory.snapshot.itemId,
-                targetIOId: inputIo.snapshot.itemId,
-                targetId: inputEntry.factory.snapshot.itemId,
+                sourceIoPortId: outputIoPort.snapshot.ioPortId,
+                sourceFactoryId: outputEntry.factory.snapshot.factoryId,
+                targetIoPortId: inputIoPort.snapshot.ioPortId,
+                targetFactoryId: inputEntry.factory.snapshot.factoryId,
             });
-            inputIo.snapshot.links.push(loadedLink);
-            outputIo.snapshot.links.push(loadedLink);
+            inputIoPort.snapshot.links.push(loadedLink);
+            outputIoPort.snapshot.links.push(loadedLink);
             return loadedLink;
         }
         errorCollector.collectError(`Cannot load link "${outputEntry.label}" => "${inputEntry.label}"`);
@@ -317,8 +320,8 @@ export class ModelSnapshotFromSerializedCompactFormBase {
         if (!order) return [...original];
         const result = [...original];
         order.forEach((originalIndex, customIndex) => {
-            const io = original[originalIndex];
-            if (io) result[customIndex] = io;
+            const ioPort = original[originalIndex];
+            if (ioPort) result[customIndex] = ioPort;
         });
         return result;
     }

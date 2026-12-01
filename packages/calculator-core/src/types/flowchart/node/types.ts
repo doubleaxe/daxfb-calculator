@@ -4,7 +4,7 @@ import type { FactoryModelBase } from '#core/game/model/index.js';
 
 export const FactoryNodeTypeName = 'factoryNode' as const;
 export type FactoryNodeData = {
-    itemId: string;
+    factoryId: string;
 };
 export type FactoryNodeType = FlowNode<FactoryNodeData, Record<string, never>, typeof FactoryNodeTypeName>;
 

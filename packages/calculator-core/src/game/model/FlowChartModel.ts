@@ -20,8 +20,8 @@ export abstract class FlowChartModelBaseImpl {
     protected __chartName = '';
     readonly gameData;
 
-    protected readonly __items = new Map<string, FactoryModelBaseImpl>();
-    protected __itemsGeneration = 0;
+    protected readonly __factories = new Map<string, FactoryModelBaseImpl>();
+    protected __factoriesGeneration = 0;
     protected readonly __links = new Map<string, IOLinkModelBaseImpl>();
     protected __linksGeneration = 0;
     protected readonly __ioPorts = new Map<string, RecipeIOModelBaseImpl>();
@@ -31,7 +31,7 @@ export abstract class FlowChartModelBaseImpl {
     protected __helpersInstance: FlowChartHelpersBase | undefined;
 
     protected __solveFrozen = false;
-    protected __changedItems: FactoryModelBaseImpl[] = [];
+    protected __changedFactories: FactoryModelBaseImpl[] = [];
     protected __solveEntireGraph = false;
     protected __solver = useSolveGraphSingleton();
 
@@ -63,11 +63,11 @@ export abstract class FlowChartModelBaseImpl {
     get defaultChartName() {
         return `${this.gameData.description.description} New Flow Chart`;
     }
-    get items(): IterableIterator<FactoryModelBase> {
-        return this.__items.values();
+    get factories(): IterableIterator<FactoryModelBase> {
+        return this.__factories.values();
     }
-    get itemsGeneration() {
-        return this.__itemsGeneration;
+    get factoriesGeneration() {
+        return this.__factoriesGeneration;
     }
     get links(): IterableIterator<IOLinkModelBase> {
         return this.__links.values();
@@ -76,28 +76,28 @@ export abstract class FlowChartModelBaseImpl {
         return this.__linksGeneration;
     }
 
-    itemById(itemId: string): FactoryModelBase | undefined {
-        return this.__itemById(itemId);
+    factoryById(factoryId: string): FactoryModelBase | undefined {
+        return this.__factoryById(factoryId);
     }
-    __itemById(itemId: string) {
-        return this.__items.get(itemId);
+    __factoryById(factoryId: string) {
+        return this.__factories.get(factoryId);
     }
 
-    findConnectable(io: RecipeIOModelBase) {
+    findConnectable(ioPort: RecipeIOModelBase) {
         const connectable: {
             factory: FactoryModelBase;
-            io?: RecipeIOModelBase;
+            ioPort?: RecipeIOModelBase;
         }[] = [];
-        for (const item of this.__items.values()) {
-            if (item.factoryId === io.factory.factoryId) continue;
-            if (item.isAlreadyLinked(io)) continue;
-            const connectableIo = item.__findConnectable(io);
-            if (connectableIo) {
-                connectable.push({ factory: item, io: connectableIo });
+        for (const factory of this.__factories.values()) {
+            if (factory.factoryId === ioPort.factory.factoryId) continue;
+            if (factory.isAlreadyLinked(ioPort)) continue;
+            const connectableIoPort = factory.__findConnectable(ioPort);
+            if (connectableIoPort) {
+                connectable.push({ factory, ioPort: connectableIoPort });
                 continue;
             }
-            if (item.possibleRecipesForIo(io).length) {
-                connectable.push({ factory: item });
+            if (factory.possibleRecipesForIoPort(ioPort).length) {
+                connectable.push({ factory });
             }
         }
         return connectable;
@@ -113,24 +113,24 @@ export abstract class FlowChartModelBaseImpl {
         this.__chartName = this.defaultChartName;
     }
 
-    addItem(key: string): FactoryModelBase {
-        return this.__addItem(key);
+    addFactory(key: string): FactoryModelBase {
+        return this.__addFactory(key);
     }
-    __addItem(key: string, snapshot?: FactorySnapshotBase): FactoryModelBaseImpl {
-        const item = this.__factoryConstructor(this, key, snapshot);
-        // invalid item
-        if (!item.key) return item;
-        this.__items.set(item.factoryId, item);
-        this.__requestSolveGraph([item]);
-        this.__itemsGeneration++;
-        return item;
+    __addFactory(key: string, snapshot?: FactorySnapshotBase): FactoryModelBaseImpl {
+        const factory = this.__factoryConstructor(this, key, snapshot);
+        // invalid factory
+        if (!factory.key) return factory;
+        this.__factories.set(factory.factoryId, factory);
+        this.__requestSolveGraph([factory]);
+        this.__factoriesGeneration++;
+        return factory;
     }
 
-    __deleteItem(item: FactoryModelBaseImpl) {
+    __deleteFactory(factory: FactoryModelBaseImpl) {
         //if it is not linked to anything, it will not change graph
         //if it linked - __deleteLink will cause graph update
-        this.__items.delete(item.factoryId);
-        this.__itemsGeneration++;
+        this.__factories.delete(factory.factoryId);
+        this.__factoriesGeneration++;
     }
 
     linkById(linkId: string): IOLinkModelBase | undefined {
@@ -142,40 +142,40 @@ export abstract class FlowChartModelBaseImpl {
     }
 
     __createLink0(sourceIoPortId: string, targetIoPortId: string, snapshot?: IOLinkSnapshotBase) {
-        const sourceIOPort = this.__ioPorts.get(sourceIoPortId);
-        const targetIOPort = this.__ioPorts.get(targetIoPortId);
-        if (!sourceIOPort || !targetIOPort) {
+        const sourceIoPort = this.__ioPorts.get(sourceIoPortId);
+        const targetIoPort = this.__ioPorts.get(targetIoPortId);
+        if (!sourceIoPort || !targetIoPort) {
             return undefined;
         }
-        return this.__createLink(sourceIOPort, targetIOPort, snapshot);
+        return this.__createLink(sourceIoPort, targetIoPort, snapshot);
     }
 
     __createLink(
-        sourceIOPort: RecipeIOModelBaseImpl,
-        targetIOPort: RecipeIOModelBaseImpl,
+        sourceIoPort: RecipeIOModelBaseImpl,
+        targetIoPort: RecipeIOModelBaseImpl,
         snapshot?: IOLinkSnapshotBase
     ) {
-        if (!!sourceIOPort.isInput === !!targetIOPort.isInput || !sourceIOPort.isConnectable(targetIOPort)) {
+        if (!!sourceIoPort.isInput === !!targetIoPort.isInput || !sourceIoPort.isConnectable(targetIoPort)) {
             return undefined;
         }
-        const existingLink = sourceIOPort.findAlreadyLinked(targetIOPort);
+        const existingLink = sourceIoPort.findAlreadyLinked(targetIoPort);
         if (existingLink) {
             return undefined;
         }
-        const input = sourceIOPort.isInput ? sourceIOPort : targetIOPort;
-        const output = targetIOPort.isInput ? targetIOPort : sourceIOPort;
+        const input = sourceIoPort.isInput ? sourceIoPort : targetIoPort;
+        const output = targetIoPort.isInput ? targetIoPort : sourceIoPort;
         const link = this.__ioLinkConstructor(input, output, snapshot);
         this.__links.set(link.linkId, link);
         input.__addLink(link);
         output.__addLink(link);
-        this.__requestSolveGraph([sourceIOPort.__factory, targetIOPort.__factory]);
+        this.__requestSolveGraph([sourceIoPort.__factory, targetIoPort.__factory]);
         this.__linksGeneration++;
         return link;
     }
 
-    __deleteLink(link: IOLinkModelBaseImpl, changedItems: FactoryModelBaseImpl[] | undefined) {
+    __deleteLink(link: IOLinkModelBaseImpl, changedFactories: FactoryModelBaseImpl[] | undefined) {
         this.__links.delete(link.linkId);
-        this.__requestSolveGraph(changedItems);
+        this.__requestSolveGraph(changedFactories);
         this.__linksGeneration++;
     }
 
@@ -196,11 +196,11 @@ export abstract class FlowChartModelBaseImpl {
     clear() {
         this.__clear();
         resetIdStore();
-        this.__itemsGeneration++;
+        this.__factoriesGeneration++;
         this.__linksGeneration++;
     }
     protected __clear() {
-        this.__items.clear();
+        this.__factories.clear();
         this.__links.clear();
         this.resetChartName();
     }
@@ -230,7 +230,7 @@ export abstract class FlowChartModelBaseImpl {
             this.__solveFrozen = false;
         }
         this.requestSolveGraph();
-        this.__itemsGeneration++;
+        this.__factoriesGeneration++;
         this.__linksGeneration++;
     }
 
@@ -238,7 +238,7 @@ export abstract class FlowChartModelBaseImpl {
         const snapshot = this.__snapshotFactory.newFlowChartSnapshot({
             nextId: getNextId(),
             chartName: this.__chartName,
-            items: [...this.__items.values()].map((item) => item.saveToSnapshot()),
+            factories: [...this.__factories.values()].map((factory) => factory.saveToSnapshot()),
         });
         return snapshot;
     }
@@ -252,16 +252,16 @@ export abstract class FlowChartModelBaseImpl {
         this.__requestSolveGraph(undefined);
     }
 
-    __requestSolveGraph(changedItems: (FactoryModelBaseImpl | undefined)[] | undefined) {
+    __requestSolveGraph(changedFactories: (FactoryModelBaseImpl | undefined)[] | undefined) {
         if (this.__solveFrozen) return;
 
-        if (changedItems) {
-            this.__changedItems = this.__changedItems.concat(changedItems.filter((item) => !!item));
+        if (changedFactories) {
+            this.__changedFactories = this.__changedFactories.concat(changedFactories.filter((factory) => !!factory));
             this.__debouncedSolveGraph().catch(() => {});
             return;
         }
 
-        this.__changedItems = [];
+        this.__changedFactories = [];
         this.__solveEntireGraph = true;
         this.__debouncedSolveGraph.flush()?.catch(() => {});
     }
@@ -269,26 +269,26 @@ export abstract class FlowChartModelBaseImpl {
         this.__solveGraph();
     }, 200);
     protected __solveGraph() {
-        let changedItems = this.__changedItems;
+        let changedFactories = this.__changedFactories;
         const solveEntireGraph = this.__solveEntireGraph;
-        this.__changedItems = [];
+        this.__changedFactories = [];
         this.__solveEntireGraph = false;
         if (!solveEntireGraph) {
             //filter, because may be already deleted
-            changedItems = changedItems.filter((item) => this.__items.has(item.factoryId));
-            if (!changedItems.length) return;
+            changedFactories = changedFactories.filter((factory) => this.__factories.has(factory.factoryId));
+            if (!changedFactories.length) return;
         }
 
         const solveFrozen = this.__solveFrozen;
         this.__solveFrozen = true;
         try {
-            this.__solveGraphInternal(changedItems);
+            this.__solveGraphInternal(changedFactories);
         } finally {
             this.__solveFrozen = solveFrozen;
         }
     }
-    protected __solveGraphInternal(_changedItems: FactoryModelBaseImpl[]) {
-        this.events.emit('solveGraph', _changedItems);
-        this.__solver(_changedItems.length ? _changedItems : this.__items.values()).catch(() => {});
+    protected __solveGraphInternal(_changedFactories: FactoryModelBaseImpl[]) {
+        this.events.emit('solveGraph', _changedFactories);
+        this.__solver(_changedFactories.length ? _changedFactories : this.__factories.values()).catch(() => {});
     }
 }

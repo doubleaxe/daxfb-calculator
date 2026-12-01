@@ -53,24 +53,24 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
         return false;
     }
     upgrade(direction: -1 | 1): FactoryModelBase | undefined {
-        //tricky. will recreate new item, and place it instead of old one
+        //tricky. will recreate new factory, and place it instead of old one
         const nextTier = direction > 0 ? this.__item?.nextTier : this.__item?.prevTier;
         if (!nextTier) return undefined;
         const key = this.__flowChart.gameData.getGameItemByName(nextTier)?.key;
         if (!key) return undefined;
 
-        const newItem = this.__flowChart.__addItem(key);
-        newItem.__isFlipped = this.__isFlipped;
-        newItem.__position = this.__position;
-        newItem.__count = this.__count;
-        newItem.__weight = this.__weight;
-        newItem.__locked = this.__locked;
+        const newFactory = this.__flowChart.__addFactory(key);
+        newFactory.__isFlipped = this.__isFlipped;
+        newFactory.__position = this.__position;
+        newFactory.__count = this.__count;
+        newFactory.__weight = this.__weight;
+        newFactory.__locked = this.__locked;
         if (this.__selectedRecipe) {
-            newItem.__selectSimilarRecipe(this.__selectedRecipe);
+            newFactory.__selectSimilarRecipe(this.__selectedRecipe);
         }
 
-        this.deleteItem();
-        return newItem;
+        this.deleteFactory();
+        return newFactory;
     }
 
     get factoryId() {
@@ -124,16 +124,16 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
     }
     resetSolutionStatus() {
         this.chainContainsError = false;
-        for (const io of this.__selectedRecipe?.ioPorts ?? []) {
-            io.setCausesSolvingError(false);
-            for (const link of io.links) {
+        for (const ioPort of this.__selectedRecipe?.ioPorts ?? []) {
+            ioPort.setCausesSolvingError(false);
+            for (const link of ioPort.links) {
                 link.setFlow(undefined);
             }
         }
     }
-    possibleRecipesForIo(sourceIo?: RecipeIOModelBase): string[] {
-        if (!sourceIo) return [];
-        return this.__possibleRecipesForItem(sourceIo.key, sourceIo.isInput ? 1 : -1);
+    possibleRecipesForIoPort(sourceIoPort?: RecipeIOModelBase): string[] {
+        if (!sourceIoPort) return [];
+        return this.__possibleRecipesForItem(sourceIoPort.key, sourceIoPort.isInput ? 1 : -1);
     }
     __possibleRecipesForItem(itemKey: string | undefined, direction: number): string[] {
         let possibleRecipesArray: string[] = [];
@@ -150,17 +150,17 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
     }
     __selectSimilarRecipe(otherRecipe: RecipeModelBaseImpl) {
         //try to select similar recipe
-        //next tier may not have same recipe, we must just check all io, and select most appropriate
+        //next tier may not have same recipe, we must just check all io ports, and select most appropriate
         const recipeWeight = new Map<string, number>();
         const calcWeight = (
-            ioArray: IterableIterator<RecipeIOModelBase> | undefined,
+            ioPortArray: IterableIterator<RecipeIOModelBase> | undefined,
             recipeMap: ReadonlyMap<string, string[]>
         ) => {
-            if (!ioArray) {
+            if (!ioPortArray) {
                 return;
             }
-            for (const io of ioArray) {
-                const recipe = recipeMap.get(io.key ?? '') ?? [];
+            for (const ioPort of ioPortArray) {
+                const recipe = recipeMap.get(ioPort.key ?? '') ?? [];
                 for (const recipeItem of recipe) {
                     const weight = recipeWeight.get(recipeItem) ?? 0;
                     recipeWeight.set(recipeItem, weight + 1);
@@ -186,11 +186,11 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
     deleteAllLinks() {
         this.__selectedRecipe?.__deleteAllLinks();
     }
-    deleteItem() {
+    deleteFactory() {
         //if it is not linked to anything, it will not change graph
         //if it linked - __deleteLink will cause graph update
         this.__selectedRecipe?.__deleteRecipe();
-        this.__flowChart?.__deleteItem(this);
+        this.__flowChart?.__deleteFactory(this);
     }
 
     selectRecipe(key: string) {
@@ -214,8 +214,8 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
     __getRecipe(key: string) {
         return this.__recipesDictionary.recipesMap.get(key);
     }
-    getIOPortByKey(key: string) {
-        return this.__selectedRecipe?.getIOPortByKey(key);
+    getIoPortByKey(key: string) {
+        return this.__selectedRecipe?.getIoPortByKey(key);
     }
     __findConnectable(target: RecipeIOModelBase) {
         return this.__selectedRecipe?.__findConnectable(target);

@@ -4,8 +4,8 @@ export class SetFactoryLockedAction extends FactoryActionBase {
     private readonly __locked: boolean;
     private __lockedOld: boolean | undefined;
 
-    constructor(itemId: string, locked: boolean) {
-        super(itemId);
+    constructor(factoryId: string, locked: boolean) {
+        super(factoryId);
         this.__locked = locked;
     }
 

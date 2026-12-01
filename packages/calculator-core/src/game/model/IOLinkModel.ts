@@ -35,13 +35,13 @@ export abstract class IOLinkModelBaseImpl {
         this.__flow = flow;
     }
 
-    getOtherSide(item: RecipeIOModelBase): RecipeIOModelBase | undefined {
-        return this.__getOtherSide(item);
+    getOtherSide(ioPort: RecipeIOModelBase): RecipeIOModelBase | undefined {
+        return this.__getOtherSide(ioPort);
     }
 
-    __getOtherSide(item: RecipeIOModelBase) {
-        if (item.itemId === this.__input?.itemId) return this.__output;
-        if (item.itemId === this.__output?.itemId) return this.__input;
+    __getOtherSide(ioPort: RecipeIOModelBase) {
+        if (ioPort.ioPortId === this.__input?.ioPortId) return this.__output;
+        if (ioPort.ioPortId === this.__output?.ioPortId) return this.__input;
         return undefined;
     }
 
@@ -54,10 +54,10 @@ export abstract class IOLinkModelBaseImpl {
     saveToSnapshot() {
         const snapshot = this.__input.__flowChart.__snapshotFactory.newIOLinkSnapshot({
             linkId: this.linkId,
-            sourceIOId: this.__output.itemId,
-            sourceId: this.__output.factory.itemId,
-            targetIOId: this.__input.itemId,
-            targetId: this.__input.factory.itemId,
+            sourceIoPortId: this.__output.ioPortId,
+            sourceFactoryId: this.__output.factory.factoryId,
+            targetIoPortId: this.__input.ioPortId,
+            targetFactoryId: this.__input.factory.factoryId,
         });
         return snapshot;
     }

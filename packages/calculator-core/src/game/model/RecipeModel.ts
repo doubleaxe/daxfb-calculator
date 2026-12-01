@@ -18,15 +18,15 @@ export abstract class RecipeModelBaseImpl {
     protected readonly __ioPortArray;
     protected readonly __ioPortByKey;
 
-    protected readonly __ioConstructor: CreateRecipeIOModel;
+    protected readonly __ioPortConstructor: CreateRecipeIOModel;
 
     constructor(
         __factory: FactoryModelBaseImpl,
         key: string,
         snapshot: RecipeSnapshotBase | undefined,
-        __ioConstructor: CreateRecipeIOModel
+        __ioPortConstructor: CreateRecipeIOModel
     ) {
-        this.__ioConstructor = __ioConstructor;
+        this.__ioPortConstructor = __ioPortConstructor;
         this.__factory = __factory;
         const recipe = __factory.__getRecipe(key);
         this.__recipe = recipe;
@@ -35,30 +35,30 @@ export abstract class RecipeModelBaseImpl {
         const snapshotOutputMap = snapshot?.outputMap;
 
         this.__input =
-            recipe?.input.map((io: GameRecipeIOBase) =>
-                __ioConstructor(this, io, snapshotInputMap?.get(io.key)?.snapshot)
+            recipe?.input.map((ioPort: GameRecipeIOBase) =>
+                __ioPortConstructor(this, ioPort, snapshotInputMap?.get(ioPort.key)?.snapshot)
             ) ?? [];
         this.__output =
-            recipe?.output.map((io: GameRecipeIOBase) =>
-                __ioConstructor(this, io, snapshotOutputMap?.get(io.key)?.snapshot)
+            recipe?.output.map((ioPort: GameRecipeIOBase) =>
+                __ioPortConstructor(this, ioPort, snapshotOutputMap?.get(ioPort.key)?.snapshot)
             ) ?? [];
 
         if (snapshotInputMap && snapshotOutputMap) {
             this.__input.sort(
-                (io1, io2) =>
-                    (snapshotInputMap.get(io1.key ?? '')?.index ?? 0) -
-                    (snapshotInputMap.get(io2.key ?? '')?.index ?? 0)
+                (ioPort1, ioPort2) =>
+                    (snapshotInputMap.get(ioPort1.key ?? '')?.index ?? 0) -
+                    (snapshotInputMap.get(ioPort2.key ?? '')?.index ?? 0)
             );
             this.__output.sort(
-                (io1, io2) =>
-                    (snapshotOutputMap.get(io1.key ?? '')?.index ?? 0) -
-                    (snapshotOutputMap.get(io2.key ?? '')?.index ?? 0)
+                (ioPort1, ioPort2) =>
+                    (snapshotOutputMap.get(ioPort1.key ?? '')?.index ?? 0) -
+                    (snapshotOutputMap.get(ioPort2.key ?? '')?.index ?? 0)
             );
         }
 
         const ioPortArray = [...this.__input, ...this.__output];
         this.__ioPortArray = ioPortArray;
-        this.__ioPortByKey = new Map(ioPortArray.map((io) => [io.key, io]));
+        this.__ioPortByKey = new Map(ioPortArray.map((ioPort) => [ioPort.key, ioPort]));
         __factory.__flowChart.__registerIoPorts(ioPortArray);
     }
 
@@ -76,51 +76,51 @@ export abstract class RecipeModelBaseImpl {
     }
 
     get visibleInput(): RecipeIOModelBase[] {
-        return this.__input.filter((item) => !item.isHidden);
+        return this.__input.filter((ioPort) => !ioPort.isHidden);
     }
     get invisibleInput(): RecipeIOModelBase[] {
-        return this.__input.filter((item) => item.isHidden);
+        return this.__input.filter((ioPort) => ioPort.isHidden);
     }
     get visibleOutput(): RecipeIOModelBase[] {
-        return this.__output.filter((item) => !item.isHidden);
+        return this.__output.filter((ioPort) => !ioPort.isHidden);
     }
     get invisibleOutput(): RecipeIOModelBase[] {
-        return this.__output.filter((item) => item.isHidden);
+        return this.__output.filter((ioPort) => ioPort.isHidden);
     }
 
-    getIOPortByKey(key: string) {
+    getIoPortByKey(key: string) {
         return this.__ioPortByKey.get(key);
     }
     __findConnectable(target: RecipeIOModelBase) {
         const otherSide = target.isInput ? this.__output : this.__input;
-        return otherSide.find((io) => io.isConnectable(target));
+        return otherSide.find((ioPort) => ioPort.isConnectable(target));
     }
     isAlreadyLinked(target: RecipeIOModelBase) {
         const otherSide = target.isInput ? this.__output : this.__input;
-        return !!otherSide.find((io) => !!io.findAlreadyLinked(target));
+        return !!otherSide.find((ioPort) => !!ioPort.findAlreadyLinked(target));
     }
     __deleteAllLinks() {
-        this.__ioPortArray.forEach((io) => io.__deleteAllLinks());
+        this.__ioPortArray.forEach((ioPort) => ioPort.__deleteAllLinks());
     }
     __deleteRecipe() {
         this.__deleteAllLinks();
         this.__factory.__flowChart.__unregisterIoPorts(this.__ioPortArray);
     }
     __copySimilarLinksTo(targetRecipe: RecipeModelBaseImpl) {
-        for (const targetIo of targetRecipe.__ioPortArray) {
-            const possibleSimilarIo = targetIo.isInput ? this.__input : this.__output;
-            const similarIo = possibleSimilarIo.find((io) => io.key === targetIo.key);
-            if (!similarIo) continue;
-            similarIo.__copySimilarLinksTo(targetIo);
+        for (const targetIoPort of targetRecipe.__ioPortArray) {
+            const possibleSimilarIoPort = targetIoPort.isInput ? this.__input : this.__output;
+            const similarIoPort = possibleSimilarIoPort.find((ioPort) => ioPort.key === targetIoPort.key);
+            if (!similarIoPort) continue;
+            similarIoPort.__copySimilarLinksTo(targetIoPort);
         }
     }
 
     saveToSnapshot() {
         const snapshot = this.__factory.__flowChart.__snapshotFactory.newRecipeSnapshot({
             factoryId: this.__factory.factoryId,
-            input: this.__input.map((io) => io.saveToSnapshot()),
+            input: this.__input.map((ioPort) => ioPort.saveToSnapshot()),
             key: this.key ?? '',
-            output: this.__output.map((io) => io.saveToSnapshot()),
+            output: this.__output.map((ioPort) => ioPort.saveToSnapshot()),
         });
         return snapshot;
     }

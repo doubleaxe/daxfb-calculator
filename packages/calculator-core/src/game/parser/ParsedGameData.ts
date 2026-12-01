@@ -69,7 +69,7 @@ export type RecipeIOOptions = {
 };
 export type CreateGameRecipeIO = (
     recipe: GameRecipeBase,
-    io: GameRecipeIOBaseJson,
+    ioPort: GameRecipeIOBaseJson,
     options: RecipeIOOptions
 ) => GameRecipeIOBase;
 export abstract class GameRecipeIOBaseImpl implements GameRecipeIOBaseJson {
@@ -82,11 +82,11 @@ export abstract class GameRecipeIOBaseImpl implements GameRecipeIOBaseJson {
     product!: GameItemBase;
     recipe: GameRecipeBase;
 
-    constructor(_recipe: GameRecipeBase, _io: GameRecipeIOBaseJson, options: RecipeIOOptions) {
-        Object.assign(this, _io);
+    constructor(_recipe: GameRecipeBase, _ioPort: GameRecipeIOBaseJson, options: RecipeIOOptions) {
+        Object.assign(this, _ioPort);
 
         this.isInput = options.isInput;
-        this.flags = _io.flags ?? GameRecipeIOFlagsBase.None;
+        this.flags = _ioPort.flags ?? GameRecipeIOFlagsBase.None;
         this.recipe = _recipe;
     }
 
@@ -119,23 +119,23 @@ export abstract class GameRecipeBaseImpl implements GameRecipeBaseJson {
         Object.assign(this, _recipe);
 
         this.recipeDictionary = _recipeDictionary;
-        this.input = this.#mapIO(_recipe.input, { isInput: true }, createGameRecipeIO);
-        this.output = this.#mapIO(_recipe.output, { isInput: false }, createGameRecipeIO);
+        this.input = this.#mapIoPorts(_recipe.input, { isInput: true }, createGameRecipeIO);
+        this.output = this.#mapIoPorts(_recipe.output, { isInput: false }, createGameRecipeIO);
     }
 
-    #mapIO(
-        itemArray: GameRecipeIOBaseJson[] | undefined,
+    #mapIoPorts(
+        ioPortArray: GameRecipeIOBaseJson[] | undefined,
         options: RecipeIOOptions,
         createGameRecipeIO: CreateGameRecipeIO
     ) {
-        if (!itemArray) return [];
-        return itemArray.map((i) => createGameRecipeIO(this, i, options));
+        if (!ioPortArray) return [];
+        return ioPortArray.map((ioPort) => createGameRecipeIO(this, ioPort, options));
     }
 
     freeze() {
-        this.input.forEach((io) => io.freeze());
+        this.input.forEach((ioPort) => ioPort.freeze());
         Object.freeze(this.input);
-        this.output.forEach((io) => io.freeze());
+        this.output.forEach((ioPort) => ioPort.freeze());
         Object.freeze(this.output);
         Object.freeze(this);
     }
@@ -176,23 +176,23 @@ export abstract class GameRecipeDictionaryBaseImpl implements GameRecipeDictiona
 
     #recipesByProduct(type: 'input' | 'output') {
         const recipesByProductMap = new Map<string, string[]>();
-        const hasIoTypes = new Set<number>();
+        const hasIoPortTypes = new Set<number>();
         for (const recipe of this.recipes) {
-            for (const io of recipe[type]) {
-                let byProduct = recipesByProductMap.get(io.key);
+            for (const ioPort of recipe[type]) {
+                let byProduct = recipesByProductMap.get(ioPort.key);
                 if (!byProduct) {
                     byProduct = [];
-                    recipesByProductMap.set(io.key, byProduct);
+                    recipesByProductMap.set(ioPort.key, byProduct);
                 }
                 byProduct.push(recipe.key);
-                if (io.product.type) {
-                    hasIoTypes.add(io.product.type);
+                if (ioPort.product.type) {
+                    hasIoPortTypes.add(ioPort.product.type);
                 }
             }
         }
         return {
             recipesByProductMap: freezeMap(recipesByProductMap),
-            hasIoTypes: freezeSet(hasIoTypes),
+            hasIoPortTypes: freezeSet(hasIoPortTypes),
         };
     }
 
@@ -201,19 +201,20 @@ export abstract class GameRecipeDictionaryBaseImpl implements GameRecipeDictiona
     }
     postInit(items: Map<string, GameItemBase>) {
         for (const recipe of this.recipes) {
-            for (const io of [...recipe.input, ...recipe.output]) {
-                const item = items.get(io.key);
+            for (const ioPort of [...recipe.input, ...recipe.output]) {
+                const item = items.get(ioPort.key);
                 if (item) {
-                    io.postInit(item);
+                    ioPort.postInit(item);
                 }
             }
         }
 
-        const { recipesByProductMap: recipesByInputMap, hasIoTypes: hasInputTypes } = this.#recipesByProduct('input');
+        const { recipesByProductMap: recipesByInputMap, hasIoPortTypes: hasInputTypes } =
+            this.#recipesByProduct('input');
         this.recipesByInputMap = recipesByInputMap;
         this.hasInputTypes = hasInputTypes;
 
-        const { recipesByProductMap: recipesByOutputMap, hasIoTypes: hasOutputTypes } =
+        const { recipesByProductMap: recipesByOutputMap, hasIoPortTypes: hasOutputTypes } =
             this.#recipesByProduct('output');
         this.recipesByOutputMap = recipesByOutputMap;
         this.hasOutputTypes = hasOutputTypes;
@@ -275,8 +276,8 @@ export abstract class ParsedGameDataBaseImpl<
         gameData.recipes.forEach((value) => {
             const dictionary: RECJ = { ...value, recipes: [] };
             for (const recipe of value.recipes) {
-                const inputs = recipe.input?.map((io) => parsedItems.get(io.key)) ?? [];
-                const outputs = recipe.output?.map((io) => parsedItems.get(io.key)) ?? [];
+                const inputs = recipe.input?.map((ioPort) => parsedItems.get(ioPort.key)) ?? [];
+                const outputs = recipe.output?.map((ioPort) => parsedItems.get(ioPort.key)) ?? [];
                 const abstractInputs = inputs.filter((item) => isAbstractClassItem(item));
                 const abstractOutputs = outputs.filter((item) => isAbstractClassItem(item));
                 if (!abstractInputs.length && !abstractOutputs.length) {
@@ -295,13 +296,13 @@ export abstract class ParsedGameDataBaseImpl<
                         dictionary.recipes.push({
                             ...recipe,
                             key: `${recipe.key}|${item.key}`,
-                            input: recipe.input?.map((io) => {
-                                if (io.key === key) return { ...io, key: item.key, name: item.name };
-                                return io;
+                            input: recipe.input?.map((ioPort) => {
+                                if (ioPort.key === key) return { ...ioPort, key: item.key, name: item.name };
+                                return ioPort;
                             }),
-                            output: recipe.output?.map((io) => {
-                                if (io.key === key) return { ...io, key: item.key, name: item.name };
-                                return io;
+                            output: recipe.output?.map((ioPort) => {
+                                if (ioPort.key === key) return { ...ioPort, key: item.key, name: item.name };
+                                return ioPort;
                             }),
                         });
                     }

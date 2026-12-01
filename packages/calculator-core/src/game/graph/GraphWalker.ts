@@ -1,27 +1,27 @@
 import type { FactoryModelBase, IOLinkModelBase } from '../model/index.js';
 
 export type DiscoveredIsland = {
-    items: FactoryModelBase[];
+    factories: FactoryModelBase[];
     links: IOLinkModelBase[];
 };
 
 /**
  * Crawls and reconstructs complete connected islands.
  *
- * - If `seedItems` has 1 item: returns 1 complete island containing that item and its full network.
- * - If `seedItems` has multiple items: returns all unique islands containing any of those items.
- * - If `seedItems` has all factory items: partitions the whole factory into separate islands.
+ * - If `seedFactories` has 1 factory: returns 1 complete island containing that factory and its full network.
+ * - If `seedFactories` has multiple factories: returns all unique islands containing any of those factories.
+ * - If `seedFactories` has all factories: partitions the whole factory into separate islands.
  */
-export function findIslands(seedItems: Iterable<FactoryModelBase>): DiscoveredIsland[] {
-    const globalVisitedItems = new Set<string>();
+export function findIslands(seedFactories: Iterable<FactoryModelBase>): DiscoveredIsland[] {
+    const globalVisitedFactories = new Set<string>();
     const islands: DiscoveredIsland[] = [];
 
-    for (const seed of seedItems) {
-        if (globalVisitedItems.has(seed.itemId)) {
+    for (const seed of seedFactories) {
+        if (globalVisitedFactories.has(seed.factoryId)) {
             continue;
         }
 
-        const island = crawlSingleIsland(seed, globalVisitedItems);
+        const island = crawlSingleIsland(seed, globalVisitedFactories);
         islands.push(island);
     }
 
@@ -29,43 +29,43 @@ export function findIslands(seedItems: Iterable<FactoryModelBase>): DiscoveredIs
 }
 
 /**
- * Undirected BFS starting from one item, traversing both inputs and outputs.
+ * Undirected BFS starting from one factory, traversing both inputs and outputs.
  */
-function crawlSingleIsland(startItem: FactoryModelBase, globalVisitedItems: Set<string>): DiscoveredIsland {
-    const islandItems: FactoryModelBase[] = [];
+function crawlSingleIsland(startFactory: FactoryModelBase, globalVisitedFactories: Set<string>): DiscoveredIsland {
+    const islandFactories: FactoryModelBase[] = [];
     const islandLinks = new Map<string, IOLinkModelBase>();
 
-    const queue: FactoryModelBase[] = [startItem];
-    globalVisitedItems.add(startItem.itemId);
+    const queue: FactoryModelBase[] = [startFactory];
+    globalVisitedFactories.add(startFactory.factoryId);
 
     while (queue.length > 0) {
-        const currentItem = queue.shift()!;
-        islandItems.push(currentItem);
+        const currentFactory = queue.shift()!;
+        islandFactories.push(currentFactory);
 
-        const recipe = currentItem.selectedRecipe;
+        const recipe = currentFactory.selectedRecipe;
         if (!recipe) continue;
 
-        for (const port of recipe.ports) {
-            for (const link of port.links) {
+        for (const ioPort of recipe.ioPorts) {
+            for (const link of ioPort.links) {
                 // Collect link once per island
                 if (!islandLinks.has(link.linkId)) {
                     islandLinks.set(link.linkId, link);
                 }
 
-                // Find the item on the other side of this link
-                const otherSidePort = link.getOtherSide(port);
-                const neighborItem = otherSidePort?.factory;
+                // Find the factory on the other side of this link
+                const otherSideIoPort = link.getOtherSide(ioPort);
+                const neighborFactory = otherSideIoPort?.factory;
 
-                if (neighborItem && !globalVisitedItems.has(neighborItem.itemId)) {
-                    globalVisitedItems.add(neighborItem.itemId);
-                    queue.push(neighborItem);
+                if (neighborFactory && !globalVisitedFactories.has(neighborFactory.factoryId)) {
+                    globalVisitedFactories.add(neighborFactory.factoryId);
+                    queue.push(neighborFactory);
                 }
             }
         }
     }
 
     return {
-        items: islandItems,
+        factories: islandFactories,
         links: Array.from(islandLinks.values()),
     };
 }

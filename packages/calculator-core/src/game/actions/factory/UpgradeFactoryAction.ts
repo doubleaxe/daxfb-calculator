@@ -4,12 +4,12 @@ import { FactoryActionBase } from './FactoryActionBase.js';
 
 export class UpgradeFactoryAction extends FactoryActionBase {
     private readonly __direction: -1 | 1;
-    private __itemIdUpgraded: string | undefined;
+    private __factoryIdUpgraded: string | undefined;
     private __snapshot: FactorySnapshotBase | undefined;
     private __snapshotRedo: FactorySnapshotBase | undefined;
 
-    constructor(itemId: string, direction: -1 | 1) {
-        super(itemId);
+    constructor(factoryId: string, direction: -1 | 1) {
+        super(factoryId);
         this.__direction = direction;
     }
 
@@ -22,13 +22,13 @@ export class UpgradeFactoryAction extends FactoryActionBase {
         if (!originalFactory) return;
         this.__snapshot ??= originalFactory.saveToSnapshot();
         const upgradedFactory = originalFactory.upgrade(this.__direction);
-        this.__itemIdUpgraded = upgradedFactory?.itemId;
+        this.__factoryIdUpgraded = upgradedFactory?.factoryId;
     }
     override undo() {
-        const upgradedFactory = this.__flowChartModel?.itemById(this.__itemIdUpgraded ?? '');
+        const upgradedFactory = this.__flowChartModel?.factoryById(this.__factoryIdUpgraded ?? '');
         if (!upgradedFactory) return;
         this.__snapshotRedo ??= upgradedFactory.saveToSnapshot();
-        upgradedFactory.deleteItem();
+        upgradedFactory.deleteFactory();
         this.__snapshot?.loadFromSnapshot();
     }
 }

@@ -21,13 +21,13 @@ defineOptions({
 });
 
 const flowChartModel = useFlowChartModelBase();
-const data = computed(() => flowChartModel.itemById(id));
+const data = computed(() => flowChartModel.factoryById(id));
 const { updateNode, updateNodeInternals } = useVueFlow();
 
 watch(
     () => data.value?.isFlipped,
     () => {
-        if (data.value) updateNodeInternals([data.value.itemId]);
+        if (data.value) updateNodeInternals([data.value.factoryId]);
     },
     { flush: 'post' }
 );
@@ -69,6 +69,6 @@ watch(
     >
         <TitleRow :data="data" :dragging="dragging" />
         <FactorySurface :data="data" />
-        <StatusBar :item="data" />
+        <StatusBar :factory="data" />
     </div>
 </template>

@@ -27,13 +27,13 @@ const rightSide = computed(() => {
 <template>
     <div :class="hstack({ alignItems: isFat ? 'start' : 'center' })">
         <div>
-            <FactoryIO v-for="io in leftSide" :key="io.itemId" :io="io" />
+            <FactoryIO v-for="ioPort in leftSide" :key="ioPort.ioPortId" :io-port="ioPort" />
         </div>
         <div :class="css({ alignSelf: 'center' })">
             <MainIconActions :data="data" />
         </div>
         <div>
-            <FactoryIO v-for="io in rightSide" :key="io.itemId" :io="io" />
+            <FactoryIO v-for="ioPort in rightSide" :key="ioPort.ioPortId" :io-port="ioPort" />
         </div>
     </div>
 </template>

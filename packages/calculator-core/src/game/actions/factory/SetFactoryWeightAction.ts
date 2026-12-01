@@ -4,8 +4,8 @@ export class SetFactoryWeightAction extends FactoryActionBase {
     private readonly __weight: number;
     private __weightOld: number | undefined;
 
-    constructor(itemId: string, weight: number) {
-        super(itemId);
+    constructor(factoryId: string, weight: number) {
+        super(factoryId);
         this.__weight = weight;
     }
 

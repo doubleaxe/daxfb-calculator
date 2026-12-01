@@ -21,10 +21,10 @@ type Positional = {
     position: XYPosition;
 };
 
-export function normalizeItemPositions(items: IterableIterator<Positional> | Positional[]) {
+export function normalizeFactoryPositions(factories: IterableIterator<Positional> | Positional[]) {
     type MinMax = Record<'maxX' | 'maxY' | 'minX' | 'minY', number | undefined>;
-    const _items = Array.isArray(items) ? items : [...items];
-    const { minX, minY, maxX, maxY } = _items.reduce(
+    const _factories = Array.isArray(factories) ? factories : [...factories];
+    const { minX, minY, maxX, maxY } = _factories.reduce(
         (minmax: MinMax, { position }) => ({
             minX: minmax.minX !== undefined ? Math.min(position.x, minmax.minX) : position.x,
             minY: minmax.minY !== undefined ? Math.min(position.y, minmax.minY) : position.y,
@@ -33,11 +33,11 @@ export function normalizeItemPositions(items: IterableIterator<Positional> | Pos
         }),
         {} as MinMax
     );
-    const minItemXY = { x: minX ?? 0, y: minY ?? 0 };
-    const maxItemXY = { x: maxX ?? 0, y: maxY ?? 0 };
+    const minFactoryXY = { x: minX ?? 0, y: minY ?? 0 };
+    const maxFactoryXY = { x: maxX ?? 0, y: maxY ?? 0 };
 
     return {
-        minItemXY,
-        maxItemXY,
+        minFactoryXY,
+        maxFactoryXY,
     };
 }

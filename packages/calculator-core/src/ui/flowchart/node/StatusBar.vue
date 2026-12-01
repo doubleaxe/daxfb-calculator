@@ -7,9 +7,9 @@ import { computed } from 'vue';
 import type { FactoryModelBase } from '#core/game/model/index.js';
 import { formatNumber } from '#core/utils/format.js';
 
-const props = defineProps<{ item: FactoryModelBase }>();
+const props = defineProps<{ factory: FactoryModelBase }>();
 
-const directionIcon = computed(() => (props.item.isFlipped ? PhArrowLeft : PhArrowRight));
+const directionIcon = computed(() => (props.factory.isFlipped ? PhArrowLeft : PhArrowRight));
 </script>
 
 <template>
@@ -29,11 +29,13 @@ const directionIcon = computed(() => (props.item.isFlipped ? PhArrowLeft : PhArr
         "
     >
         <span :class="css({ flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis' })">
-            <template v-if="props.item.solvedCount !== undefined">
-                {{ `${props.item.count ? formatNumber((props.item.solvedCount * 100) / props.item.count) : '0'}%` }}
-                {{ `${formatNumber(props.item.solvedCount)} / ` }}
+            <template v-if="props.factory.solvedCount !== undefined">
+                {{
+                    `${props.factory.count ? formatNumber((props.factory.solvedCount * 100) / props.factory.count) : '0'}%`
+                }}
+                {{ `${formatNumber(props.factory.solvedCount)} / ` }}
             </template>
-            {{ formatNumber(props.item.count) }}
+            {{ formatNumber(props.factory.count) }}
         </span>
         <div :class="hstack({ alignItems: 'center', gap: '1', flexShrink: '0' })">
             <component :is="directionIcon" :class="css({ flexShrink: 0 })" />

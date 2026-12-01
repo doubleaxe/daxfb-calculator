@@ -26,7 +26,7 @@ export class FlowConnectionStateImpl {
     origin: RecipeIOModelBase | undefined = undefined;
     possibleDests: {
         factory: FactoryModelBase;
-        io?: RecipeIOModelBase;
+        ioPort?: RecipeIOModelBase;
     }[] = [];
     connectedDests: RecipeIOModelBase[] = [];
     connectionMode: ConnectionMode = ConnectionMode.None;
@@ -45,7 +45,7 @@ export class FlowConnectionStateImpl {
         if (this.possibleDests.length) {
             this.possibleDests.forEach((dest) => {
                 dest.factory.status = NodeStatus.None;
-                if (dest.io) dest.io.status = EdgeStatus.None;
+                if (dest.ioPort) dest.ioPort.status = EdgeStatus.None;
             });
             this.possibleDests = [];
         }
@@ -68,8 +68,8 @@ export class FlowConnectionStateImpl {
         const possibleDests = flowChartModel.findConnectable(origin);
         this.possibleDests = possibleDests;
         possibleDests.forEach((dest) => {
-            dest.factory.status = dest.io ? NodeStatus.ConnectionDest : NodeStatus.PossibleDest;
-            if (dest.io) dest.io.status = EdgeStatus.ConnectionDest;
+            dest.factory.status = dest.ioPort ? NodeStatus.ConnectionDest : NodeStatus.PossibleDest;
+            if (dest.ioPort) dest.ioPort.status = EdgeStatus.ConnectionDest;
         });
 
         this.connectedDests = [];

@@ -37,7 +37,7 @@ export class RecipeModelCoiImpl extends RecipeModelBaseImpl {
             __factory,
             key1,
             snapshot1,
-            (recipe: RecipeModelCoiImpl, io, snapshot2) => new RecipeIOModelCoiImpl(recipe, io, snapshot2)
+            (recipe: RecipeModelCoiImpl, ioPort, snapshot2) => new RecipeIOModelCoiImpl(recipe, ioPort, snapshot2)
         );
     }
 }

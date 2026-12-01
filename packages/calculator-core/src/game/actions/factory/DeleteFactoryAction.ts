@@ -9,7 +9,7 @@ export class DeleteFactoryAction extends FactoryActionBase {
         const factory = this.__factory;
         if (!factory) return;
         this.__snapshot ??= factory.saveToSnapshot();
-        factory.deleteItem();
+        factory.deleteFactory();
     }
     override undo() {
         this.__snapshot?.loadFromSnapshot();

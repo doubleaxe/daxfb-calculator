@@ -27,15 +27,15 @@ const selectedClass = css({ backgroundColor: 'content.hoverBackground' });
 const items = computed<MenuItem[]>(() =>
     data.recipes.map((recipe) => ({
         key: recipe.key,
-        label: recipe.output.map((io) => io.name).join(', '),
+        label: recipe.output.map((ioPort) => ioPort.name).join(', '),
         recipe,
         class: data.selectedRecipe?.key === recipe.key ? selectedClass : undefined,
-        command: () => historyManager.execute(new SelectRecipeAction(data.itemId, recipe.key)),
+        command: () => historyManager.execute(new SelectRecipeAction(data.factoryId, recipe.key)),
     }))
 );
 
-function isVisible(io: GameRecipeIOBase) {
-    return !((io.flags ?? 0) & GameRecipeIOFlagsBase.Hidden);
+function isVisible(ioPort: GameRecipeIOBase) {
+    return !((ioPort.flags ?? 0) & GameRecipeIOFlagsBase.Hidden);
 }
 
 function visibleInput(recipe: GameRecipeBase) {
@@ -59,9 +59,17 @@ defineExpose({ toggle });
     <Menu ref="menu" :model="items" :pt="menuPt" popup>
         <template #item="{ item, props }">
             <a v-bind="props.action" :class="hstack({ alignItems: 'center', gap: '0.5' })">
-                <GameIcon v-for="io in visibleInput(item['recipe'])" :key="io.key" :image="io.product.image" />
+                <GameIcon
+                    v-for="ioPort in visibleInput(item['recipe'])"
+                    :key="ioPort.key"
+                    :image="ioPort.product.image"
+                />
                 <PhArrowRight :class="css({ flexShrink: 0 })" />
-                <GameIcon v-for="io in visibleOutput(item['recipe'])" :key="io.key" :image="io.product.image" />
+                <GameIcon
+                    v-for="ioPort in visibleOutput(item['recipe'])"
+                    :key="ioPort.key"
+                    :image="ioPort.product.image"
+                />
             </a>
         </template>
     </Menu>

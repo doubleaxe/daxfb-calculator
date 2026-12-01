@@ -4,8 +4,8 @@ export class SetFactoryCountAction extends FactoryActionBase {
     private readonly __count: number;
     private __countOld: number | undefined;
 
-    constructor(itemId: string, count: number) {
-        super(itemId);
+    constructor(factoryId: string, count: number) {
+        super(factoryId);
         this.__count = count;
     }
 

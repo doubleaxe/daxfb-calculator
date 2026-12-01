@@ -6,8 +6,8 @@ export class MoveFactoryAction extends FactoryActionBase {
     private readonly __position: XYPosition;
     private __positionOld: undefined | XYPosition;
 
-    constructor(itemId: string, position: XYPosition) {
-        super(itemId);
+    constructor(factoryId: string, position: XYPosition) {
+        super(factoryId);
         this.__position = position;
     }
 

@@ -29,7 +29,7 @@ export class ModelSnapshotFactoryBase {
     newRecipeSnapshot(snapshot: RecipeSnapshotDataBase) {
         return new RecipeSnapshotBase(this.__flowChart, snapshot);
     }
-    newRecipeIOSnapshot(snapshot: RecipeIOSnapshotDataBase) {
+    newRecipeIoPortSnapshot(snapshot: RecipeIOSnapshotDataBase) {
         return new RecipeIOSnapshotBase(this.__flowChart, snapshot);
     }
     newIOLinkSnapshot(snapshot: IOLinkSnapshotDataBase) {

@@ -7,8 +7,8 @@ export class SelectRecipeAction extends FactoryActionBase {
     private __snapshot: RecipeSnapshotBase | undefined;
     private __snapshotRedo: RecipeSnapshotBase | undefined;
 
-    constructor(itemId: string, recipeKey: string) {
-        super(itemId);
+    constructor(factoryId: string, recipeKey: string) {
+        super(factoryId);
         this.__recipeKey = recipeKey;
     }
 

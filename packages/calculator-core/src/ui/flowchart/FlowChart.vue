@@ -27,18 +27,18 @@ const historyManager = useHistoryManager();
 const { setNodes, setEdges, findNode, findEdge } = useVueFlow();
 
 function syncNodes() {
-    const items = flowChartModel.items;
-    const nodes = [...items].map((factory) => {
-        const existing = findNode(factory.itemId);
+    const factories = flowChartModel.factories;
+    const nodes = [...factories].map((factory) => {
+        const existing = findNode(factory.factoryId);
         if (existing) {
             return existing;
         }
         return {
-            id: factory.itemId,
+            id: factory.factoryId,
             type: FactoryNodeTypeName,
             position: { ...factory.position },
             dragHandle: `.${NodeDragHandleClass}`,
-            data: { itemId: factory.itemId },
+            data: { factoryId: factory.factoryId },
         } satisfies FactoryNodeType;
     });
     setNodes(nodes);
@@ -52,17 +52,17 @@ function syncEdges() {
         return {
             id: link.linkId,
             type: FactoryEdgeTypeName,
-            source: link.output.factory.itemId,
-            sourceHandle: link.output.itemId,
-            target: link.input.factory.itemId,
-            targetHandle: link.input.itemId,
+            source: link.output.factory.factoryId,
+            sourceHandle: link.output.ioPortId,
+            target: link.input.factory.factoryId,
+            targetHandle: link.input.ioPortId,
             data: { linkId: link.linkId },
         } satisfies FactoryEdgeType;
     });
     setEdges(edges);
 }
 
-watch(() => flowChartModel.itemsGeneration, syncNodes, { flush: 'post' });
+watch(() => flowChartModel.factoriesGeneration, syncNodes, { flush: 'post' });
 watch(() => flowChartModel.linksGeneration, syncEdges, { flush: 'post' });
 
 const { onClickConnectStart, onClickConnectEnd, onConnectStart, onConnectEnd, onConnect, isValidConnection } =
@@ -72,9 +72,9 @@ useFlowChartHoverManager(flowChartModel);
 
 function onNodeDragStop(event: { node: { id: string; position: { x: number; y: number }; type?: string } }) {
     if (event.node.type === FactoryNodeTypeName) {
-        const data = flowChartModel.itemById(event.node.id);
+        const data = flowChartModel.factoryById(event.node.id);
         if (data) {
-            historyManager.execute(new MoveFactoryAction(data.itemId, event.node.position));
+            historyManager.execute(new MoveFactoryAction(data.factoryId, event.node.position));
         }
     }
 }

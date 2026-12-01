@@ -22,10 +22,10 @@ export class SnapshotBase {
 
 export type IOLinkSnapshotDataBase = {
     readonly linkId: string;
-    readonly sourceId: string;
-    readonly sourceIOId: string;
-    readonly targetId: string;
-    readonly targetIOId: string;
+    readonly sourceFactoryId: string;
+    readonly sourceIoPortId: string;
+    readonly targetFactoryId: string;
+    readonly targetIoPortId: string;
 };
 
 export class IOLinkSnapshotBase extends SnapshotBase {
@@ -41,7 +41,7 @@ export class IOLinkSnapshotBase extends SnapshotBase {
 
     protected __loadFromSnapshot(_options?: LoadFromSnapshotOptions) {
         const snapshot = this.snapshot;
-        const link = this.flowChart.__createLink0(snapshot.sourceIOId, snapshot.targetIOId, this);
+        const link = this.flowChart.__createLink0(snapshot.sourceIoPortId, snapshot.targetIoPortId, this);
         link?.__loadFromSnapshot(this);
         return link;
     }
@@ -68,18 +68,18 @@ export class RecipeIOSnapshotBase extends SnapshotBase {
     protected __loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         const stage = options?.stage;
         const snapshot = this.snapshot;
-        const io = this.flowChart.__ioPortById(snapshot.ioPortId);
-        if (!io) return undefined;
+        const ioPort = this.flowChart.__ioPortById(snapshot.ioPortId);
+        if (!ioPort) return undefined;
         if (
             stage === undefined ||
             stage === LoadFromSnapshotStage.FACTORY_LINK ||
             stage === LoadFromSnapshotStage.FLOWCHART_LINK
         ) {
-            io.__deleteAllLinks();
-            io.__loadFromSnapshot(this);
+            ioPort.__deleteAllLinks();
+            ioPort.__loadFromSnapshot(this);
             snapshot.links.forEach((l) => l.loadFromSnapshot(options));
         }
-        return io;
+        return ioPort;
     }
 }
 
@@ -90,12 +90,12 @@ export type RecipeSnapshotDataBase = {
     readonly output: RecipeIOSnapshotBase[];
 };
 
-type IOSnapshot = { index: number; snapshot: RecipeIOSnapshotBase };
+type IoPortSnapshot = { index: number; snapshot: RecipeIOSnapshotBase };
 
 export class RecipeSnapshotBase extends SnapshotBase {
     readonly snapshot: RecipeSnapshotDataBase;
-    private __inputMap: Map<string, IOSnapshot> | undefined;
-    private __outputMap: Map<string, IOSnapshot> | undefined;
+    private __inputMap: Map<string, IoPortSnapshot> | undefined;
+    private __outputMap: Map<string, IoPortSnapshot> | undefined;
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: RecipeSnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
@@ -108,12 +108,12 @@ export class RecipeSnapshotBase extends SnapshotBase {
     protected __loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         const stage = options?.stage;
         const snapshot = this.snapshot;
-        const item = this.flowChart.__itemById(snapshot.factoryId);
-        if (!item) return undefined;
+        const factory = this.flowChart.__factoryById(snapshot.factoryId);
+        if (!factory) return undefined;
 
         let recipe: RecipeModelBaseImpl | undefined;
         if (stage === undefined || stage === LoadFromSnapshotStage.FACTORY) {
-            recipe = item.__selectRecipe(snapshot.key, this);
+            recipe = factory.__selectRecipe(snapshot.key, this);
             recipe?.__loadFromSnapshot(this);
         }
         if (
@@ -128,7 +128,7 @@ export class RecipeSnapshotBase extends SnapshotBase {
             }
         }
 
-        recipe ??= item.__selectedRecipeInternal;
+        recipe ??= factory.__selectedRecipeInternal;
         return recipe;
     }
 
@@ -136,7 +136,7 @@ export class RecipeSnapshotBase extends SnapshotBase {
         let __inputMap = this.__inputMap;
         if (!__inputMap) {
             const snapshot = this.snapshot;
-            __inputMap = new Map<string, IOSnapshot>(
+            __inputMap = new Map<string, IoPortSnapshot>(
                 (snapshot.input ?? []).map((i, index) => [i.snapshot.key, { snapshot: i, index }])
             );
             this.__inputMap = __inputMap;
@@ -148,7 +148,7 @@ export class RecipeSnapshotBase extends SnapshotBase {
         let __outputMap = this.__outputMap;
         if (!__outputMap) {
             const snapshot = this.snapshot;
-            __outputMap = new Map<string, IOSnapshot>(
+            __outputMap = new Map<string, IoPortSnapshot>(
                 (snapshot.output ?? []).map((i, index) => [i.snapshot.key, { snapshot: i, index }])
             );
             this.__outputMap = __outputMap;
@@ -183,22 +183,22 @@ export class FactorySnapshotBase extends SnapshotBase {
         const stage = options?.stage;
         const snapshot = this.snapshot;
 
-        let item: FactoryModelBaseImpl | undefined;
+        let factory: FactoryModelBaseImpl | undefined;
         if (stage === undefined || stage === LoadFromSnapshotStage.FACTORY) {
-            const item0 = this.flowChart.__addItem(snapshot.key, this);
-            item0.__loadFromSnapshot(this);
-            item = item0;
+            const factory0 = this.flowChart.__addFactory(snapshot.key, this);
+            factory0.__loadFromSnapshot(this);
+            factory = factory0;
         }
         snapshot.recipe?.loadFromSnapshot(options);
 
-        item ??= this.flowChart.__itemById(snapshot.factoryId);
-        return item;
+        factory ??= this.flowChart.__factoryById(snapshot.factoryId);
+        return factory;
     }
 }
 
 export type FlowChartSnapshotDataBase = {
     readonly chartName: string;
-    readonly items: FactorySnapshotBase[];
+    readonly factories: FactorySnapshotBase[];
     readonly nextId: number;
 };
 
@@ -217,16 +217,16 @@ export class FlowChartSnapshotBase extends SnapshotBase {
         const snapshot = this.snapshot;
         this.flowChart.__loadFromSnapshot(this);
 
-        // items, then links
-        snapshot.items.forEach((item) =>
-            item.loadFromSnapshot({
+        // factories, then links
+        snapshot.factories.forEach((factory) =>
+            factory.loadFromSnapshot({
                 ...options,
                 stage: LoadFromSnapshotStage.FACTORY,
             })
         );
 
-        snapshot.items.forEach((item) =>
-            item.loadFromSnapshot({
+        snapshot.factories.forEach((factory) =>
+            factory.loadFromSnapshot({
                 ...options,
                 stage: LoadFromSnapshotStage.FLOWCHART_LINK,
             })

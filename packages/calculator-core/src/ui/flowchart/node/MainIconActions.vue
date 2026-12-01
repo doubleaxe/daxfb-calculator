@@ -35,11 +35,11 @@ const cssVarsNonUpgradable = css({
 });
 
 function count(offset: number) {
-    historyManager.execute(new SetFactoryCountAction(data.itemId, Math.max(data.count + offset, 0)));
+    historyManager.execute(new SetFactoryCountAction(data.factoryId, Math.max(data.count + offset, 0)));
 }
 
 function upgrade(direction: -1 | 1) {
-    historyManager.execute(new UpgradeFactoryAction(data.itemId, direction));
+    historyManager.execute(new UpgradeFactoryAction(data.factoryId, direction));
 }
 </script>
 

@@ -40,8 +40,8 @@ export class GameRecipeIOCoiImpl extends GameRecipeIOBaseImpl implements GameRec
     declare product: GameItemCoi;
     declare recipe: GameRecipeCoi;
 
-    constructor(_recipe: GameRecipeCoi, _io: GameRecipeIOCoiJson, options: RecipeIOOptions) {
-        super(_recipe, _io, options);
+    constructor(_recipe: GameRecipeCoi, _ioPort: GameRecipeIOCoiJson, options: RecipeIOOptions) {
+        super(_recipe, _ioPort, options);
 
         // not useless constuctor
         this.recipe = _recipe;
@@ -60,7 +60,7 @@ export class GameRecipeCoiImpl extends GameRecipeBaseImpl implements GameRecipeC
         super(
             _recipeDictionary,
             _recipe,
-            (recipe, io, options) => new GameRecipeIOCoiImpl(recipe as GameRecipeCoi, io, options)
+            (recipe, ioPort, options) => new GameRecipeIOCoiImpl(recipe as GameRecipeCoi, ioPort, options)
         );
     }
 }
