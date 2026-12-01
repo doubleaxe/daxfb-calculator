@@ -1,10 +1,10 @@
-import type { IOLinkSnapshotBase } from '#core/game/model/ModelSnapshot.js';
+import type { SnapshotBase } from '#core/game/model/index.js';
 
 import { ActionBase } from '../Action.js';
 
 export class DeleteLinkAction extends ActionBase {
     private readonly __linkId: string;
-    private __snapshot: IOLinkSnapshotBase | undefined;
+    private __snapshot: SnapshotBase | undefined;
 
     constructor(linkId: string) {
         super();

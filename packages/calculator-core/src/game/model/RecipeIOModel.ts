@@ -3,9 +3,9 @@ import { formatNumber } from '#core/utils/format.js';
 import type { GameRecipeIOBase } from '../parser/index.js';
 import { GameRecipeIOFlagsBase } from '../parser/index.js';
 import { EdgeStatus } from './constants.js';
+import type { RecipeIOSnapshotBase, SnapshotBase } from './internal/ModelSnapshot.js';
 import type { IOLinkModelBaseImpl } from './IOLinkModel.js';
 import { ItemModelBaseImpl } from './ItemModel.js';
-import type { RecipeIOSnapshotBase } from './ModelSnapshot.js';
 import type { RecipeModelBaseImpl } from './RecipeModel.js';
 import type { FactoryModelBase, IOLinkModelBase, RecipeIOModelBase } from './types.js';
 
@@ -128,13 +128,17 @@ export abstract class RecipeIOModelBaseImpl extends ItemModelBaseImpl {
         }
     }
 
-    saveToSnapshot() {
+    saveToSnapshot(): SnapshotBase {
+        return this.__saveToSnapshot();
+    }
+    __saveToSnapshot() {
         const snapshot = this.__flowChart.__snapshotFactory.newRecipeIoPortSnapshot({
             ioPortId: this.ioPortId,
             factoryId: this.__factory.factoryId,
             key: this.key ?? '',
-            links: [...this.__links.values()].map((link) => link.saveToSnapshot()),
+            links: [...this.__links.values()].map((link) => link.__saveToSnapshot()),
         });
+        snapshot.freeze();
         return snapshot;
     }
     __loadFromSnapshot(_snapshot: RecipeIOSnapshotBase) {}

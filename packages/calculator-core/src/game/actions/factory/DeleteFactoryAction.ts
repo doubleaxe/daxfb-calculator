@@ -1,9 +1,9 @@
-import type { FactorySnapshotBase } from '#core/game/model/ModelSnapshot.js';
+import type { SnapshotBase } from '#core/game/model/index.js';
 
 import { FactoryActionBase } from './FactoryActionBase.js';
 
 export class DeleteFactoryAction extends FactoryActionBase {
-    private __snapshot: FactorySnapshotBase | undefined;
+    private __snapshot: SnapshotBase | undefined;
 
     override redo() {
         const factory = this.__factory;

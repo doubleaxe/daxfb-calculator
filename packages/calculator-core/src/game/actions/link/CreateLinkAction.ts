@@ -1,4 +1,4 @@
-import type { IOLinkSnapshotBase } from '#core/game/model/ModelSnapshot.js';
+import type { SnapshotBase } from '#core/game/model/index.js';
 
 import { ActionBase } from '../Action.js';
 
@@ -6,7 +6,7 @@ export class CreateLinkAction extends ActionBase {
     private readonly __sourceIoPortId: string;
     private readonly __targetIoPortId: string;
     private __linkId: string | undefined;
-    private __snapshotRedo: IOLinkSnapshotBase | undefined;
+    private __snapshotRedo: SnapshotBase | undefined;
 
     constructor(sourceIoPortId: string, targetIoPortId: string) {
         super();

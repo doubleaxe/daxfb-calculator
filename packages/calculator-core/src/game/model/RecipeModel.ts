@@ -1,6 +1,6 @@
 import type { GameRecipeIOBase } from '../parser/index.js';
 import type { FactoryModelBaseImpl } from './FactoryModel.js';
-import type { RecipeSnapshotBase } from './ModelSnapshot.js';
+import type { RecipeSnapshotBase, SnapshotBase } from './internal/ModelSnapshot.js';
 import type { CreateRecipeIOModel, RecipeIOModelBaseImpl } from './RecipeIOModel.js';
 import type { RecipeIOModelBase } from './types.js';
 
@@ -88,7 +88,7 @@ export abstract class RecipeModelBaseImpl {
         return this.__output.filter((ioPort) => ioPort.isHidden);
     }
 
-    getIoPortByKey(key: string) {
+    getIoPortByKey(key: string): RecipeIOModelBase | undefined {
         return this.__ioPortByKey.get(key);
     }
     __findConnectable(target: RecipeIOModelBase) {
@@ -115,13 +115,17 @@ export abstract class RecipeModelBaseImpl {
         }
     }
 
-    saveToSnapshot() {
+    saveToSnapshot(): SnapshotBase {
+        return this.__saveToSnapshot();
+    }
+    __saveToSnapshot() {
         const snapshot = this.__factory.__flowChart.__snapshotFactory.newRecipeSnapshot({
             factoryId: this.__factory.factoryId,
-            input: this.__input.map((ioPort) => ioPort.saveToSnapshot()),
+            input: this.__input.map((ioPort) => ioPort.__saveToSnapshot()),
             key: this.key ?? '',
-            output: this.__output.map((ioPort) => ioPort.saveToSnapshot()),
+            output: this.__output.map((ioPort) => ioPort.__saveToSnapshot()),
         });
+        snapshot.freeze();
         return snapshot;
     }
     __loadFromSnapshot(_snapshot: RecipeSnapshotBase) {

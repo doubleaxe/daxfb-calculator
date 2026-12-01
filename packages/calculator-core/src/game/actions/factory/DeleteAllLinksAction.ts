@@ -1,9 +1,9 @@
-import { LoadFromSnapshotStage, type RecipeSnapshotBase } from '#core/game/model/ModelSnapshot.js';
+import { LoadFromSnapshotStage, type SnapshotBase } from '#core/game/model/index.js';
 
 import { FactoryActionBase } from './FactoryActionBase.js';
 
 export class DeleteAllLinksAction extends FactoryActionBase {
-    private __snapshot: RecipeSnapshotBase | undefined;
+    private __snapshot: SnapshotBase | undefined;
 
     override redo() {
         const factory = this.__factory;

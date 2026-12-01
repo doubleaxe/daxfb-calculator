@@ -5,14 +5,14 @@ import type {
     IOLinkSnapshotDataBase,
     RecipeIOSnapshotDataBase,
     RecipeSnapshotDataBase,
-} from '../ModelSnapshot.js';
+} from './ModelSnapshot.js';
 import {
     FactorySnapshotBase,
     FlowChartSnapshotBase,
     IOLinkSnapshotBase,
     RecipeIOSnapshotBase,
     RecipeSnapshotBase,
-} from '../ModelSnapshot.js';
+} from './ModelSnapshot.js';
 
 export class ModelSnapshotFactoryBase {
     protected readonly __flowChart: FlowChartModelBaseImpl;

@@ -1,11 +1,11 @@
-import type { RecipeSnapshotBase } from '#core/game/model/ModelSnapshot.js';
+import type { SnapshotBase } from '#core/game/model/index.js';
 
 import { FactoryActionBase } from './FactoryActionBase.js';
 
 export class SelectRecipeAction extends FactoryActionBase {
     private readonly __recipeKey: string;
-    private __snapshot: RecipeSnapshotBase | undefined;
-    private __snapshotRedo: RecipeSnapshotBase | undefined;
+    private __snapshot: SnapshotBase | undefined;
+    private __snapshotRedo: SnapshotBase | undefined;
 
     constructor(factoryId: string, recipeKey: string) {
         super(factoryId);

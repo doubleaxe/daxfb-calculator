@@ -1,8 +1,8 @@
 import { NodeStatus } from './constants.js';
 import type { FlowChartModelBaseImpl } from './FlowChartModel.js';
 import type { XYPosition } from './internal/internal.js';
+import type { FactorySnapshotBase, RecipeSnapshotBase, SnapshotBase } from './internal/ModelSnapshot.js';
 import { ItemModelBaseImpl } from './ItemModel.js';
-import type { FactorySnapshotBase, RecipeSnapshotBase } from './ModelSnapshot.js';
 import type { CreateRecipeModel, RecipeModelBaseImpl } from './RecipeModel.js';
 import type { FactoryModelBase, RecipeIOModelBase, RecipeModelBase } from './types.js';
 
@@ -224,7 +224,10 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
         return this.__selectedRecipe?.isAlreadyLinked(target);
     }
 
-    saveToSnapshot() {
+    saveToSnapshot(): SnapshotBase {
+        return this.__saveToSnapshot();
+    }
+    __saveToSnapshot() {
         const snapshot = this.__flowChart.__snapshotFactory.newFactorySnapshot({
             count: this.__count,
             isFlipped: this.__isFlipped,
@@ -232,9 +235,10 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
             key: this.key ?? '',
             locked: this.__locked,
             position: { x: this.__position.x, y: this.__position.y },
-            recipe: this.__selectedRecipe?.saveToSnapshot(),
+            recipe: this.__selectedRecipe?.__saveToSnapshot(),
             weight: this.__weight,
         });
+        snapshot.freeze();
         return snapshot;
     }
     __loadFromSnapshot(_snapshot: FactorySnapshotBase) {

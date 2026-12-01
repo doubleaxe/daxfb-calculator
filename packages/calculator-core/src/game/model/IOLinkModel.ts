@@ -1,5 +1,5 @@
 import { newId } from './internal/internal.js';
-import type { IOLinkSnapshotBase } from './ModelSnapshot.js';
+import type { IOLinkSnapshotBase, SnapshotBase } from './internal/ModelSnapshot.js';
 import type { RecipeIOModelBaseImpl } from './RecipeIOModel.js';
 import type { RecipeIOModelBase } from './types.js';
 
@@ -51,7 +51,10 @@ export abstract class IOLinkModelBaseImpl {
         inputFactory.__flowChart.__deleteLink(this, [inputFactory, outputFactory]);
     }
 
-    saveToSnapshot() {
+    saveToSnapshot(): SnapshotBase {
+        return this.__saveToSnapshot();
+    }
+    __saveToSnapshot() {
         const snapshot = this.__input.__flowChart.__snapshotFactory.newIOLinkSnapshot({
             linkId: this.linkId,
             sourceIoPortId: this.__output.ioPortId,
@@ -59,6 +62,7 @@ export abstract class IOLinkModelBaseImpl {
             targetIoPortId: this.__input.ioPortId,
             targetFactoryId: this.__input.factory.factoryId,
         });
+        snapshot.freeze();
         return snapshot;
     }
     __loadFromSnapshot(_snapshot: IOLinkSnapshotBase) {}

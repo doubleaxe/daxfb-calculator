@@ -1,5 +1,4 @@
-import type { XYPosition } from '#core/game/model/internal/internal.js';
-import type { FactorySnapshotBase } from '#core/game/model/ModelSnapshot.js';
+import type { SnapshotBase, XYPosition } from '#core/game/model/index.js';
 
 import { ActionBase } from '../Action.js';
 
@@ -7,7 +6,7 @@ export class AddFactoryAction extends ActionBase {
     protected readonly __key: string;
     protected readonly __position: XYPosition;
     private __factoryIdAdded: string | undefined;
-    private __snapshotRedo: FactorySnapshotBase | undefined;
+    private __snapshotRedo: SnapshotBase | undefined;
 
     constructor(key: string, position: XYPosition) {
         super();

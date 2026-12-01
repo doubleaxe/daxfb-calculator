@@ -1,7 +1,7 @@
-import type { FactoryModelBaseImpl } from './FactoryModel.js';
-import type { FlowChartModelBaseImpl } from './FlowChartModel.js';
-import type { XYPosition } from './internal/internal.js';
-import type { RecipeModelBaseImpl } from './RecipeModel.js';
+import type { FactoryModelBaseImpl } from '../FactoryModel.js';
+import type { FlowChartModelBaseImpl } from '../FlowChartModel.js';
+import type { RecipeModelBaseImpl } from '../RecipeModel.js';
+import type { XYPosition } from './internal.js';
 
 export const LoadFromSnapshotStage = {
     FACTORY: 1,
@@ -13,11 +13,19 @@ export type LoadFromSnapshotOptions = {
     stage?: number;
 };
 
-export class SnapshotBase {
+export type SnapshotBase = {
+    freeze: (recursive?: boolean) => void;
+    loadFromSnapshot: (options?: LoadFromSnapshotOptions) => void;
+};
+
+export abstract class SnapshotBaseImpl implements SnapshotBase {
     protected readonly flowChart: FlowChartModelBaseImpl;
     constructor(flowChart: FlowChartModelBaseImpl) {
         this.flowChart = flowChart;
     }
+
+    abstract loadFromSnapshot(options?: LoadFromSnapshotOptions): void;
+    abstract freeze(recursive?: boolean): void;
 }
 
 export type IOLinkSnapshotDataBase = {
@@ -28,14 +36,14 @@ export type IOLinkSnapshotDataBase = {
     readonly targetIoPortId: string;
 };
 
-export class IOLinkSnapshotBase extends SnapshotBase {
+export class IOLinkSnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: IOLinkSnapshotDataBase;
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: IOLinkSnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
     }
 
-    loadFromSnapshot(options?: LoadFromSnapshotOptions) {
+    override loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         this.__loadFromSnapshot(options);
     }
 
@@ -44,6 +52,11 @@ export class IOLinkSnapshotBase extends SnapshotBase {
         const link = this.flowChart.__createLink0(snapshot.sourceIoPortId, snapshot.targetIoPortId, this);
         link?.__loadFromSnapshot(this);
         return link;
+    }
+
+    override freeze(): void {
+        Object.freeze(this.snapshot);
+        Object.freeze(this);
     }
 }
 
@@ -54,14 +67,14 @@ export type RecipeIOSnapshotDataBase = {
     readonly links: IOLinkSnapshotBase[];
 };
 
-export class RecipeIOSnapshotBase extends SnapshotBase {
+export class RecipeIOSnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: RecipeIOSnapshotDataBase;
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: RecipeIOSnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
     }
 
-    loadFromSnapshot(options?: LoadFromSnapshotOptions) {
+    override loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         this.__loadFromSnapshot(options);
     }
 
@@ -81,6 +94,14 @@ export class RecipeIOSnapshotBase extends SnapshotBase {
         }
         return ioPort;
     }
+
+    override freeze(recursive?: boolean): void {
+        if (recursive) {
+            this.snapshot.links.forEach((l) => l.freeze());
+        }
+        Object.freeze(this.snapshot);
+        Object.freeze(this);
+    }
 }
 
 export type RecipeSnapshotDataBase = {
@@ -92,7 +113,7 @@ export type RecipeSnapshotDataBase = {
 
 type IoPortSnapshot = { index: number; snapshot: RecipeIOSnapshotBase };
 
-export class RecipeSnapshotBase extends SnapshotBase {
+export class RecipeSnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: RecipeSnapshotDataBase;
     private __inputMap: Map<string, IoPortSnapshot> | undefined;
     private __outputMap: Map<string, IoPortSnapshot> | undefined;
@@ -101,7 +122,7 @@ export class RecipeSnapshotBase extends SnapshotBase {
         this.snapshot = snapshot;
     }
 
-    loadFromSnapshot(options?: LoadFromSnapshotOptions) {
+    override loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         this.__loadFromSnapshot(options);
     }
 
@@ -155,6 +176,15 @@ export class RecipeSnapshotBase extends SnapshotBase {
         }
         return __outputMap;
     }
+
+    override freeze(recursive?: boolean): void {
+        if (recursive) {
+            this.snapshot.input.forEach((i) => i.freeze());
+            this.snapshot.output.forEach((o) => o.freeze());
+        }
+        Object.freeze(this.snapshot);
+        Object.freeze(this);
+    }
 }
 
 export type FactorySnapshotDataBase = {
@@ -168,14 +198,14 @@ export type FactorySnapshotDataBase = {
     readonly weight?: number;
 };
 
-export class FactorySnapshotBase extends SnapshotBase {
+export class FactorySnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: FactorySnapshotDataBase;
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: FactorySnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
     }
 
-    loadFromSnapshot(options?: LoadFromSnapshotOptions) {
+    override loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         this.__loadFromSnapshot(options);
     }
 
@@ -194,6 +224,14 @@ export class FactorySnapshotBase extends SnapshotBase {
         factory ??= this.flowChart.__factoryById(snapshot.factoryId);
         return factory;
     }
+
+    override freeze(recursive?: boolean): void {
+        if (recursive) {
+            this.snapshot.recipe?.freeze();
+        }
+        Object.freeze(this.snapshot);
+        Object.freeze(this);
+    }
 }
 
 export type FlowChartSnapshotDataBase = {
@@ -202,14 +240,14 @@ export type FlowChartSnapshotDataBase = {
     readonly nextId: number;
 };
 
-export class FlowChartSnapshotBase extends SnapshotBase {
+export class FlowChartSnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: FlowChartSnapshotDataBase;
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: FlowChartSnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
     }
 
-    loadFromSnapshot(options?: LoadFromSnapshotOptions) {
+    override loadFromSnapshot(options?: LoadFromSnapshotOptions) {
         this.__loadFromSnapshot(options);
     }
 
@@ -231,5 +269,13 @@ export class FlowChartSnapshotBase extends SnapshotBase {
                 stage: LoadFromSnapshotStage.FLOWCHART_LINK,
             })
         );
+    }
+
+    override freeze(recursive?: boolean): void {
+        if (recursive) {
+            this.snapshot.factories.forEach((f) => f.freeze());
+        }
+        Object.freeze(this.snapshot);
+        Object.freeze(this);
     }
 }

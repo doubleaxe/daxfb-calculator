@@ -10,8 +10,13 @@ import type { FlowChartEventsBase } from './FlowChartEvents.js';
 import { createFlowChartHelpers, type FlowChartHelpersBase } from './internal/FlowChartHelpers.js';
 import { getNextId, resetIdStore } from './internal/internal.js';
 import type { SerializedFlowChart } from './internal/ModelSerialized.js';
+import type {
+    FactorySnapshotBase,
+    FlowChartSnapshotBase,
+    IOLinkSnapshotBase,
+    SnapshotBase,
+} from './internal/ModelSnapshot.js';
 import type { CreateIOLinkModel, IOLinkModelBaseImpl } from './IOLinkModel.js';
-import type { FactorySnapshotBase, FlowChartSnapshotBase, IOLinkSnapshotBase } from './ModelSnapshot.js';
 import type { RecipeIOModelBaseImpl } from './RecipeIOModel.js';
 import type { FactoryModelBase, IOLinkModelBase, RecipeIOModelBase } from './types.js';
 
@@ -206,7 +211,7 @@ export abstract class FlowChartModelBaseImpl {
     }
 
     save() {
-        const snapshot = this.saveToSnapshot();
+        const snapshot = this.__saveToSnapshot();
         const serialized = this.__helpers.snapshotToSerializedCompactForm.toSerializedCompactForm(snapshot);
         return serialized;
     }
@@ -234,12 +239,16 @@ export abstract class FlowChartModelBaseImpl {
         this.__linksGeneration++;
     }
 
-    saveToSnapshot() {
+    saveToSnapshot(): SnapshotBase {
+        return this.__saveToSnapshot();
+    }
+    __saveToSnapshot() {
         const snapshot = this.__snapshotFactory.newFlowChartSnapshot({
             nextId: getNextId(),
             chartName: this.__chartName,
-            factories: [...this.__factories.values()].map((factory) => factory.saveToSnapshot()),
+            factories: [...this.__factories.values()].map((factory) => factory.__saveToSnapshot()),
         });
+        snapshot.freeze();
         return snapshot;
     }
     __loadFromSnapshot(_snapshot: FlowChartSnapshotBase) {

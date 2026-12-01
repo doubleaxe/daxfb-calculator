@@ -11,3 +11,6 @@ export type { FactoryModelBase, FlowChartModelBase, IOLinkModelBase, RecipeIOMod
 export * from './constants.js';
 export * from './FlowChartContextBase.js';
 export * from './FlowChartEvents.js';
+export type { XYPosition } from './internal/internal.js';
+export type { LoadFromSnapshotOptions, SnapshotBase } from './internal/ModelSnapshot.js';
+export { LoadFromSnapshotStage } from './internal/ModelSnapshot.js';

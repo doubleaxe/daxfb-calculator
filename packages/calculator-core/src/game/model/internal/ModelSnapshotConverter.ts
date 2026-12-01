@@ -1,15 +1,15 @@
 import type { GameDataBase, GameRecipeBase, GameRecipeIOBase } from '#core/game/parser/index.js';
 import type { ErrorCollector } from '#core/utils/ErrorCollector.js';
 
+import { getNextId, newId, normalizeFactoryPositions, type XYPosition } from './internal.js';
+import type { SerializedFactory, SerializedFlowChart, SerializedLink, SerializedOrder } from './ModelSerialized.js';
 import type {
     FactorySnapshotBase,
     FlowChartSnapshotBase,
     IOLinkSnapshotBase,
     RecipeIOSnapshotBase,
     RecipeSnapshotBase,
-} from '../ModelSnapshot.js';
-import { getNextId, newId, normalizeFactoryPositions, type XYPosition } from './internal.js';
-import type { SerializedFactory, SerializedFlowChart, SerializedLink, SerializedOrder } from './ModelSerialized.js';
+} from './ModelSnapshot.js';
 import type { ModelSnapshotFactoryBase } from './ModelSnapshotFactory.js';
 
 type IoPortMap = Map<

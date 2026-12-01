@@ -1,7 +1,7 @@
 import { FactoryModelBaseImpl } from '@daxfb/core/game/model/FactoryModel.js';
 import { FlowChartModelBaseImpl } from '@daxfb/core/game/model/FlowChartModel.js';
+import type { FactorySnapshotBase, RecipeSnapshotBase } from '@daxfb/core/game/model/internal/ModelSnapshot.js';
 import { IOLinkModelBaseImpl } from '@daxfb/core/game/model/IOLinkModel.js';
-import type { FactorySnapshotBase, RecipeSnapshotBase } from '@daxfb/core/game/model/ModelSnapshot.js';
 import { RecipeIOModelBaseImpl } from '@daxfb/core/game/model/RecipeIOModel.js';
 import { RecipeModelBaseImpl } from '@daxfb/core/game/model/RecipeModel.js';
 

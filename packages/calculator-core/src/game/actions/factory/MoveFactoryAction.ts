@@ -1,4 +1,4 @@
-import type { XYPosition } from '#core/game/model/internal/internal.js';
+import type { XYPosition } from '#core/game/model/index.js';
 
 import { FactoryActionBase } from './FactoryActionBase.js';
 

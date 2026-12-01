@@ -1,12 +1,12 @@
-import type { FactorySnapshotBase } from '#core/game/model/ModelSnapshot.js';
+import type { SnapshotBase } from '#core/game/model/index.js';
 
 import { FactoryActionBase } from './FactoryActionBase.js';
 
 export class UpgradeFactoryAction extends FactoryActionBase {
     private readonly __direction: -1 | 1;
     private __factoryIdUpgraded: string | undefined;
-    private __snapshot: FactorySnapshotBase | undefined;
-    private __snapshotRedo: FactorySnapshotBase | undefined;
+    private __snapshot: SnapshotBase | undefined;
+    private __snapshotRedo: SnapshotBase | undefined;
 
     constructor(factoryId: string, direction: -1 | 1) {
         super(factoryId);
