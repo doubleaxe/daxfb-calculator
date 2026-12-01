@@ -38,6 +38,7 @@ export type IOLinkSnapshotDataBase = {
 
 export class IOLinkSnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: IOLinkSnapshotDataBase;
+    protected __cache: Record<string, unknown> = {};
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: IOLinkSnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
@@ -69,6 +70,7 @@ export type RecipeIOSnapshotDataBase = {
 
 export class RecipeIOSnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: RecipeIOSnapshotDataBase;
+    protected __cache: Record<string, unknown> = {};
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: RecipeIOSnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
@@ -112,11 +114,14 @@ export type RecipeSnapshotDataBase = {
 };
 
 type IoPortSnapshot = { index: number; snapshot: RecipeIOSnapshotBase };
+type RecipeSnapshotBaseCacheType = {
+    inputMap?: Map<string, IoPortSnapshot> | undefined;
+    outputMap: Map<string, IoPortSnapshot> | undefined;
+};
 
 export class RecipeSnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: RecipeSnapshotDataBase;
-    private __inputMap: Map<string, IoPortSnapshot> | undefined;
-    private __outputMap: Map<string, IoPortSnapshot> | undefined;
+    protected __cache: Record<string, unknown> = {};
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: RecipeSnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
@@ -154,25 +159,27 @@ export class RecipeSnapshotBase extends SnapshotBaseImpl {
     }
 
     get inputMap() {
-        let __inputMap = this.__inputMap;
+        const cache = this.__cache as RecipeSnapshotBaseCacheType;
+        let __inputMap = cache.inputMap;
         if (!__inputMap) {
             const snapshot = this.snapshot;
             __inputMap = new Map<string, IoPortSnapshot>(
                 (snapshot.input ?? []).map((i, index) => [i.snapshot.key, { snapshot: i, index }])
             );
-            this.__inputMap = __inputMap;
+            cache.inputMap = __inputMap;
         }
         return __inputMap;
     }
 
     get outputMap() {
-        let __outputMap = this.__outputMap;
+        const cache = this.__cache as RecipeSnapshotBaseCacheType;
+        let __outputMap = cache.outputMap;
         if (!__outputMap) {
             const snapshot = this.snapshot;
             __outputMap = new Map<string, IoPortSnapshot>(
                 (snapshot.output ?? []).map((i, index) => [i.snapshot.key, { snapshot: i, index }])
             );
-            this.__outputMap = __outputMap;
+            cache.outputMap = __outputMap;
         }
         return __outputMap;
     }
@@ -200,6 +207,7 @@ export type FactorySnapshotDataBase = {
 
 export class FactorySnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: FactorySnapshotDataBase;
+    protected __cache: Record<string, unknown> = {};
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: FactorySnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;
@@ -242,6 +250,7 @@ export type FlowChartSnapshotDataBase = {
 
 export class FlowChartSnapshotBase extends SnapshotBaseImpl {
     readonly snapshot: FlowChartSnapshotDataBase;
+    protected __cache: Record<string, unknown> = {};
     constructor(flowChart: FlowChartModelBaseImpl, snapshot: FlowChartSnapshotDataBase) {
         super(flowChart);
         this.snapshot = snapshot;

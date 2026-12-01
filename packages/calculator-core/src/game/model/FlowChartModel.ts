@@ -168,7 +168,7 @@ export abstract class FlowChartModelBaseImpl {
             return undefined;
         }
         const input = sourceIoPort.isInput ? sourceIoPort : targetIoPort;
-        const output = targetIoPort.isInput ? targetIoPort : sourceIoPort;
+        const output = sourceIoPort.isInput ? targetIoPort : sourceIoPort;
         const link = this.__ioLinkConstructor(input, output, snapshot);
         this.__links.set(link.linkId, link);
         input.__addLink(link);
