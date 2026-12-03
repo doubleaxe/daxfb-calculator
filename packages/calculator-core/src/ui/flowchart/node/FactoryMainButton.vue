@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { css, cx } from '@daxfb/styles/css';
-import { Handle, Position, useVueFlow } from '@vue-flow/core';
+import { Handle, Position, useVueFlow } from '@xyflow/vue';
 import { computed, useTemplateRef, watch } from 'vue';
 
 import { NodeStatus } from '#core/game/model/index.js';
@@ -104,8 +104,8 @@ watch(
                         cursor: 'grab',
                     })
                 "
-                connectable-end
-                :connectable-start="false"
+                is-connectable-end
+                :is-connectable-start="false"
                 :position="edgePosition"
                 :type="handleType"
                 @click.stop

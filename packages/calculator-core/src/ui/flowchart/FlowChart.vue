@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { MoveFactoryAction, useHistoryManager } from '@daxfb/core/game/actions/index.js';
-import { Background } from '@vue-flow/background';
-import { Controls } from '@vue-flow/controls';
-import { ConnectionMode, type EdgeComponent, type NodeComponent, useVueFlow, VueFlow } from '@vue-flow/core';
+import {
+    Background,
+    ConnectionMode,
+    Controls,
+    type EdgeComponent,
+    type NodeComponent,
+    setupVueFlow,
+    VueFlow,
+} from '@xyflow/vue';
 import type { Component } from 'vue';
 import { markRaw, onMounted, watch } from 'vue';
 
@@ -24,12 +30,12 @@ const edgeTypes: Record<string, EdgeComponent> = { [FactoryEdgeTypeName]: markRa
 
 const flowChartModel = useFlowChartModelBase();
 const historyManager = useHistoryManager();
-const { setNodes, setEdges, findNode, findEdge } = useVueFlow();
+const { setNodes, setEdges, getNode, getEdge } = setupVueFlow();
 
 function syncNodes() {
     const factories = flowChartModel.factories;
     const nodes = [...factories].map((factory) => {
-        const existing = findNode(factory.factoryId);
+        const existing = getNode(factory.factoryId);
         if (existing) {
             return existing;
         }
@@ -47,7 +53,7 @@ function syncNodes() {
 function syncEdges() {
     const links = flowChartModel.links;
     const edges = [...links].map((link) => {
-        const existing = findEdge(link.linkId);
+        const existing = getEdge(link.linkId);
         if (existing) return existing;
         return {
             id: link.linkId,

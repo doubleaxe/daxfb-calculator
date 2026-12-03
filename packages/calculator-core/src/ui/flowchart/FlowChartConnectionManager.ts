@@ -1,5 +1,11 @@
 import { ToggleLinkAction, ToggleLinkAutoAction, useHistoryManager } from '@daxfb/core/game/actions/index.js';
-import { type Connection, type OnConnectStartParams, useVueFlow } from '@vue-flow/core';
+import {
+    type Connection,
+    type IsValidConnection,
+    type OnConnectStartParams,
+    useVueFlow,
+    useVueFlowStore,
+} from '@xyflow/vue';
 import { onScopeDispose } from 'vue';
 
 import { EdgeStatus, type FlowChartModelBase, NodeStatus, type RecipeIOModelBase } from '#core/game/model/index.js';
@@ -13,7 +19,8 @@ type ConnectStartParams = {
 export default function useFlowChartConnectionManager(flowChartModel: FlowChartModelBase) {
     const flowConnectionState = useFlowConnectionState();
     const historyManager = useHistoryManager();
-    const { endConnection } = useVueFlow();
+    const { cancelConnection } = useVueFlow();
+    const vueFlow = useVueFlowStore();
 
     let pendingDrag: { ioPort: RecipeIOModelBase; x: number; y: number } | undefined;
 
@@ -36,7 +43,8 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
         if (wasClickConnection) {
             // when a pending click connection turns into a drag, vue-flow keeps
             // waiting for a click destination unless its click state is cleared
-            endConnection(undefined, true);
+            cancelConnection();
+            vueFlow.connectionClickStartHandle = null;
         }
         flowConnectionState.startConnection(ioPort, ConnectionMode.Drag);
     }
@@ -102,7 +110,7 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
         flowConnectionState.clearActiveConnection();
     }
 
-    function isValidConnection(connection: Connection) {
+    const isValidConnection: IsValidConnection = (connection) => {
         const origin = flowConnectionState.origin;
         if (!origin) {
             if (connection.source && connection.target && connection.sourceHandle && connection.targetHandle) {
@@ -128,7 +136,7 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
         const destIoPort = flowChartModel.ioPortById(destHandleId);
         if (!destIoPort) return false;
         return [EdgeStatus.ConnectedDest, EdgeStatus.ConnectionDest].some((status) => status === destIoPort.status);
-    }
+    };
 
     return {
         onClickConnectStart,

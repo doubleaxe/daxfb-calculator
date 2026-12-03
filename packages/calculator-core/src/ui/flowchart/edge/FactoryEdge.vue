@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { css } from '@daxfb/styles/css';
-import { BaseEdge, getBezierPath } from '@vue-flow/core';
+import { BaseEdge, getBezierPath } from '@xyflow/vue';
 import { computed } from 'vue';
 
 import { useFlowChartModelBase } from '#core/game/model/index.js';

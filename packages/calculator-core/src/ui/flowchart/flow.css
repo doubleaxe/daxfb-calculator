@@ -1,3 +1,1 @@
-@import '@vue-flow/core/dist/style.css' layer(flowchart);
-@import '@vue-flow/core/dist/theme-default.css' layer(flowchart);
-@import '@vue-flow/controls/dist/style.css' layer(flowchart);
+@import '@xyflow/vue/style.css' layer(flowchart);

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { css, cx } from '@daxfb/styles/css';
-import { useVueFlow } from '@vue-flow/core';
-import { NodeToolbar } from '@vue-flow/node-toolbar';
+import { NodeToolbar, useVueFlow } from '@xyflow/vue';
 import { computed, watch } from 'vue';
 
 import { useFlowChartModelBase } from '#core/game/model/index.js';

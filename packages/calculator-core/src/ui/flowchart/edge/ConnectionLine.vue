@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { css } from '@daxfb/styles/css';
-import type { ConnectionLineProps } from '@vue-flow/core';
-import { getBezierPath } from '@vue-flow/core';
+import type { ConnectionLineProps } from '@xyflow/vue';
+import { getBezierPath } from '@xyflow/vue';
 import { computed } from 'vue';
 
 import { useFlowChartModelBase } from '#core/game/model/index.js';
@@ -12,7 +12,7 @@ const props = defineProps<ConnectionLineProps>();
 
 const flowChartModel = useFlowChartModelBase();
 const flowConnectionState = useFlowConnectionState();
-const data = computed(() => flowChartModel.ioPortById(props.sourceHandle?.id ?? ''));
+const data = computed(() => flowChartModel.ioPortById(props.fromHandle?.id ?? ''));
 const isDragging = computed(() => flowConnectionState.connectionMode === ConnectionMode.Drag);
 
 function isValid(n: null | number | undefined) {
@@ -21,15 +21,14 @@ function isValid(n: null | number | undefined) {
     return true;
 }
 const edgePath = computed(() => {
-    if (!isValid(props.sourceX) || !isValid(props.sourceY) || !isValid(props.targetX) || !isValid(props.targetY))
-        return undefined;
+    if (!isValid(props.fromX) || !isValid(props.fromY) || !isValid(props.toX) || !isValid(props.toY)) return undefined;
     const [path] = getBezierPath({
-        sourceX: props.sourceX,
-        sourceY: props.sourceY,
-        sourcePosition: props.sourcePosition,
-        targetX: props.targetX,
-        targetY: props.targetY,
-        targetPosition: props.targetPosition,
+        sourceX: props.fromX,
+        sourceY: props.fromY,
+        sourcePosition: props.fromPosition,
+        targetX: props.toX,
+        targetY: props.toY,
+        targetPosition: props.toPosition,
     });
     return path;
 });
@@ -47,6 +46,6 @@ const edgePath = computed(() => {
             "
             :d="edgePath"
         />
-        <circle :cx="props.targetX" :cy="props.targetY" fill="#fff" :r="4" stroke="#6F3381" :stroke-width="1.5" />
+        <circle :cx="props.toX" :cy="props.toY" fill="#fff" :r="4" stroke="#6F3381" :stroke-width="1.5" />
     </g>
 </template>

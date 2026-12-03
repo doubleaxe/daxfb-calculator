@@ -1,6 +1,6 @@
 import { AddFactoryAction, useHistoryManager } from '@daxfb/core/game/actions/index.js';
 import { useDragDropMonitor } from '@dnd-kit/vue';
-import { useVueFlow } from '@vue-flow/core';
+import { useVueFlow, useVueFlowStore } from '@xyflow/vue';
 import { ref } from 'vue';
 
 import { type FlowChartModelBase, useFlowChartEvents } from '#core/game/model/index.js';
@@ -16,7 +16,8 @@ export type FlowChartDropIndicatorState = {
 };
 
 export default function useFlowChartDropManager(flowChartModel: FlowChartModelBase) {
-    const { screenToFlowCoordinate, vueFlowRef } = useVueFlow();
+    const { screenToFlowPosition } = useVueFlow();
+    const vueFlow = useVueFlowStore();
     const factoryPaletteState = useFactoryPaletteState();
     const historyManager = useHistoryManager();
     const dragIndicator = ref<FlowChartDropIndicatorState>({ x: 0, y: 0 });
@@ -31,7 +32,7 @@ export default function useFlowChartDropManager(flowChartModel: FlowChartModelBa
                 return;
             }
             const rect = event.operation.position.current;
-            const position = screenToFlowCoordinate({
+            const position = screenToFlowPosition({
                 x: rect?.x ?? 0,
                 y: rect?.y ?? 0,
             });
@@ -65,7 +66,7 @@ export default function useFlowChartDropManager(flowChartModel: FlowChartModelBa
 
         if (factoryPaletteState.selectedFactory) {
             // drop from palette
-            const rect = vueFlowRef.value?.getBoundingClientRect();
+            const rect = vueFlow.vueFlowRef?.getBoundingClientRect();
             dragIndicator.value = {
                 x: event.clientX - (rect?.left ?? 0),
                 y: event.clientY - (rect?.top ?? 0),
@@ -77,7 +78,7 @@ export default function useFlowChartDropManager(flowChartModel: FlowChartModelBa
 
     function onPaneClick(event: MouseEvent) {
         if (!factoryPaletteState.selectedFactory) return;
-        const position = screenToFlowCoordinate({
+        const position = screenToFlowPosition({
             x: event.clientX,
             y: event.clientY,
         });

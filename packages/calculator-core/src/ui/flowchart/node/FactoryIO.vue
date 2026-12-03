@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { css, cx } from '@daxfb/styles/css';
 import { stack } from '@daxfb/styles/patterns';
-import { Handle, Position } from '@vue-flow/core';
+import { Handle, Position } from '@xyflow/vue';
 import { computed } from 'vue';
 
 import { EdgeStatus, type RecipeIOModelBase } from '#core/game/model/index.js';
@@ -53,8 +53,8 @@ const flowTotal = computed(() => ioPort.formatCombinedFlowTotal());
                         cursor: 'grab',
                     })
                 "
-                connectable-end
-                connectable-start
+                is-connectable-end
+                is-connectable-start
                 :position="edgePosition"
                 :type="ioPort.isInput ? 'target' : 'source'"
             >

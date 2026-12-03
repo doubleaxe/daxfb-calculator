@@ -15,6 +15,7 @@ catalog:
   '@phosphor-icons/vue': ^2.2.1
   '@primeuix/themes': ^2.0.3
   '@vueuse/core': ^14.4.0
+  '@xyflow/vue': ^2.0.3
   concurrently: ^10.0.5
   nanoevents: ^9.1.0
   npm-run-all: ^4.1.5
