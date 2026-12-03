@@ -5,9 +5,12 @@ import { PhArrowLeft, PhArrowRight } from '@phosphor-icons/vue';
 import { computed } from 'vue';
 
 import type { FactoryModelBase } from '#core/game/model/index.js';
+import { useDebuggerStore } from '#core/stores/DebuggerStore.js';
 import { formatNumber } from '#core/utils/format.js';
 
 const props = defineProps<{ factory: FactoryModelBase }>();
+
+const debuggerStore = useDebuggerStore();
 
 const directionIcon = computed(() => (props.factory.isFlipped ? PhArrowLeft : PhArrowRight));
 </script>
@@ -38,6 +41,7 @@ const directionIcon = computed(() => (props.factory.isFlipped ? PhArrowLeft : Ph
             {{ formatNumber(props.factory.count) }}
         </span>
         <div :class="hstack({ alignItems: 'center', gap: '1', flexShrink: '0' })">
+            <span v-if="debuggerStore.showItemId">{{ props.factory.factoryId }}</span>
             <component :is="directionIcon" :class="css({ flexShrink: 0 })" />
         </div>
     </div>

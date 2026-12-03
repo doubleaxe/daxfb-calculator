@@ -5,6 +5,7 @@ import { Handle, Position } from '@xyflow/vue';
 import { computed } from 'vue';
 
 import { EdgeStatus, type RecipeIOModelBase } from '#core/game/model/index.js';
+import { useDebuggerStore } from '#core/stores/DebuggerStore.js';
 import { draggableSelectableCva } from '#core/styles/DraggableSelectable.js';
 import GameIcon from '#core/ui/components/GameIcon.vue';
 
@@ -13,6 +14,8 @@ import IOConnectionMarker from './ConnectionMarkerForIO.vue';
 const { ioPort } = defineProps<{
     ioPort: RecipeIOModelBase;
 }>();
+
+const debuggerStore = useDebuggerStore();
 
 const isLtr = computed(() => (ioPort.isFlipped ? !ioPort.isInput : ioPort.isInput));
 const edgePosition = computed(() => (isLtr.value ? Position.Left : Position.Right));
@@ -35,6 +38,30 @@ const flowTotal = computed(() => ioPort.formatCombinedFlowTotal());
             :data-item="ioPort.key"
         >
             <GameIcon :image="ioPort.image" />
+            <span
+                v-if="debuggerStore.showItemId"
+                :class="
+                    css({
+                        position: 'absolute',
+                        inset: '0',
+                        zIndex: '10',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        fontSize: 'xs',
+                        fontWeight: 'bold',
+                        lineHeight: 'none',
+                        color: 'black',
+                        textOverflow: 'ellipsis',
+                        textShadow: '[0 0 5px white, 0 0 5px white, 0 0 5px white, 0 0 5px white]',
+                        backgroundColor: 'transparent',
+                        pointerEvents: 'none',
+                    })
+                "
+            >
+                {{ ioPort.ioPortId }}
+            </span>
             <Handle
                 :id="ioPort.ioPortId"
                 :class="

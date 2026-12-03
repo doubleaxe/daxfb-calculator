@@ -14,6 +14,9 @@ const flowChartModel = useFlowChartModelBase();
 const flowConnectionState = useFlowConnectionState();
 const data = computed(() => flowChartModel.ioPortById(props.fromHandle?.id ?? ''));
 const isDragging = computed(() => flowConnectionState.connectionMode === ConnectionMode.Drag);
+const isSnapped = computed(() => props.connectionStatus === 'valid');
+const toX = computed(() => (isSnapped.value ? props.toX : props.pointer.x));
+const toY = computed(() => (isSnapped.value ? props.toY : props.pointer.y));
 
 function isValid(n: null | number | undefined) {
     if (n === null || n === undefined) return false;
@@ -21,13 +24,13 @@ function isValid(n: null | number | undefined) {
     return true;
 }
 const edgePath = computed(() => {
-    if (!isValid(props.fromX) || !isValid(props.fromY) || !isValid(props.toX) || !isValid(props.toY)) return undefined;
+    if (!isValid(props.fromX) || !isValid(props.fromY) || !isValid(toX.value) || !isValid(toY.value)) return undefined;
     const [path] = getBezierPath({
         sourceX: props.fromX,
         sourceY: props.fromY,
         sourcePosition: props.fromPosition,
-        targetX: props.toX,
-        targetY: props.toY,
+        targetX: toX.value,
+        targetY: toY.value,
         targetPosition: props.toPosition,
     });
     return path;
@@ -46,6 +49,6 @@ const edgePath = computed(() => {
             "
             :d="edgePath"
         />
-        <circle :cx="props.toX" :cy="props.toY" fill="#fff" :r="4" stroke="#6F3381" :stroke-width="1.5" />
+        <circle :cx="toX" :cy="toY" fill="#fff" :r="4" stroke="#6F3381" :stroke-width="1.5" />
     </g>
 </template>

@@ -4,6 +4,7 @@ import { HistoryManagerImpl } from '#core/game/actions/HistoryManager.js';
 import type { FlowChartModelBase } from '#core/game/model/index.js';
 import { useProvideFlowChartModelBase } from '#core/game/model/index.js';
 import { type GameDataBase, useGameDataBase } from '#core/game/parser/index.js';
+import { DebuggerStoreImpl, useProvideDebuggerStore } from '#core/stores/DebuggerStore.js';
 import { FactoryPaletteStateImpl, useProvideFactoryPaletteState } from '#core/stores/FactoryPaletteState.js';
 import type { FilterStoreBase } from '#core/stores/FilterStoreBase.js';
 import { FilterStoreBaseImpl, useProvideFilterStoreBase } from '#core/stores/FilterStoreBase.js';
@@ -28,6 +29,9 @@ export default function useInternalStoresInitializer(options: InternalStoresInit
     const statusBarStore = new StatusBarStoreImpl();
     useProvideStatusBarStore(statusBarStore);
 
+    const debuggerStore = new DebuggerStoreImpl();
+    useProvideDebuggerStore(debuggerStore);
+
     const flowChartModel = options.flowChartModel;
     useProvideFlowChartModelBase(flowChartModel);
 
@@ -44,6 +48,7 @@ export default function useInternalStoresInitializer(options: InternalStoresInit
         flowChartModel,
         flowConnectionState,
         statusBarStore,
+        debuggerStore,
         historyManager,
     };
 }
