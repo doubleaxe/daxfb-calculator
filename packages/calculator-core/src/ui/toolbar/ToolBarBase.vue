@@ -2,16 +2,32 @@
 import { useHistoryManager } from '@daxfb/core/game/actions/index.js';
 import { css } from '@daxfb/styles/css';
 import { hstack } from '@daxfb/styles/patterns';
-import { PhArrowUUpLeft, PhArrowUUpRight, PhList, PhMoon, PhSun, PhX } from '@phosphor-icons/vue';
+import {
+    PhArrowUUpLeft,
+    PhArrowUUpRight,
+    PhDownloadSimple,
+    PhList,
+    PhMoon,
+    PhSun,
+    PhUploadSimple,
+    PhX,
+} from '@phosphor-icons/vue';
 import { useEventListener } from '@vueuse/core';
 import Button from 'primevue/button';
+import { ref } from 'vue';
 
 import { useDarkModeStore } from '#core/stores/DarkModeStore.js';
 import { useFactoryPaletteState } from '#core/stores/FactoryPaletteState.js';
 
+import ExportFlowChartDialog from './dialog/ExportFlowChartDialog.vue';
+import ImportFlowChartDialog from './dialog/ImportFlowChartDialog.vue';
+
 const factoryPaletteState = useFactoryPaletteState();
 const isDark = useDarkModeStore();
 const historyManager = useHistoryManager();
+
+const exportDialogVisible = ref(false);
+const importDialogVisible = ref(false);
 
 function isEditableTarget(target: EventTarget | null) {
     if (!(target instanceof HTMLElement)) return false;
@@ -52,6 +68,22 @@ useEventListener(globalThis, 'keydown', handleKeydown);
         <div :class="hstack({ flex: '[1 1 0%]' })"></div>
         <div :class="hstack()">
             <Button
+                aria-label="Import flow chart"
+                severity="secondary"
+                variant="outlined"
+                @click="importDialogVisible = true"
+            >
+                <PhUploadSimple />
+            </Button>
+            <Button
+                aria-label="Export flow chart"
+                severity="secondary"
+                variant="outlined"
+                @click="exportDialogVisible = true"
+            >
+                <PhDownloadSimple />
+            </Button>
+            <Button
                 aria-label="Undo"
                 severity="secondary"
                 variant="outlined"
@@ -81,4 +113,6 @@ useEventListener(globalThis, 'keydown', handleKeydown);
             </Button>
         </div>
     </div>
+    <ImportFlowChartDialog v-model="importDialogVisible" />
+    <ExportFlowChartDialog v-model="exportDialogVisible" />
 </template>

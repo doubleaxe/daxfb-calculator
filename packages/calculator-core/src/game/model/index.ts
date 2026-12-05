@@ -14,3 +14,5 @@ export * from './FlowChartEvents.js';
 export type { XYPosition } from './internal/internal.js';
 export type { LoadFromSnapshotOptions, SnapshotBase } from './internal/ModelSnapshot.js';
 export { LoadFromSnapshotStage } from './internal/ModelSnapshot.js';
+export * from './serializer/FileNameHandler.js';
+export * from './serializer/FlowChartSerializer.js';

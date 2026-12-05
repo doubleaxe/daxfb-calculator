@@ -40,7 +40,6 @@
     "@primeuix/themes": "catalog:",
     "@vueuse/core": "catalog:",
     "normalize.css": "^8.0.1",
-    "pako": "catalog:",
     "primevue": "catalog:",
     "tslib": "catalog:",
     "vue": "catalog:"
