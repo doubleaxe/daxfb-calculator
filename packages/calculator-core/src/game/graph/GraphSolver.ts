@@ -28,8 +28,8 @@ export class GlpkGraphSolver {
             presol: true,
         });
 
-        const status = result.result?.status;
-        const isOptimal = status === glpk.GLP_OPT || status === glpk.GLP_FEAS;
+        const resultStatus = result.result?.status;
+        const isOptimal = resultStatus === glpk.GLP_OPT || resultStatus === glpk.GLP_FEAS;
         this.applySolution(isOptimal, result.result?.vars ?? {}, factories, links);
     }
 
@@ -119,13 +119,13 @@ export class GlpkGraphSolver {
 
         // 3. BOUNDS
         for (const factory of factories) {
-            const name = `m_${factory.factoryId}`;
+            const varName = `m_${factory.factoryId}`;
             const targetCount = factory.count ?? 1;
 
             if (factory.locked) {
-                bounds.push({ name, type: glpk.GLP_FX, lb: targetCount, ub: targetCount });
+                bounds.push({ name: varName, type: glpk.GLP_FX, lb: targetCount, ub: targetCount });
             } else {
-                bounds.push({ name, type: glpk.GLP_DB, lb: 0, ub: targetCount });
+                bounds.push({ name: varName, type: glpk.GLP_DB, lb: 0, ub: targetCount });
             }
         }
 

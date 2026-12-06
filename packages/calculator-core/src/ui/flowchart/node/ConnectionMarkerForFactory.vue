@@ -8,12 +8,12 @@ import { actionIconIndicatorStyle } from '#core/styles/ActionIconIndicator.js';
 
 import { NodeStatusConfig } from './StatusConfig.js';
 
-const { status, showWrench } = defineProps<{
+const { status: nodeStatus, showWrench } = defineProps<{
     showWrench?: boolean;
     status: NodeStatus;
 }>();
 
-const markerConfig = computed(() => NodeStatusConfig[status]);
+const markerConfig = computed(() => NodeStatusConfig[nodeStatus]);
 </script>
 
 <template>

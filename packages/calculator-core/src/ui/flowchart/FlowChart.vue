@@ -76,11 +76,11 @@ const { onClickConnectStart, onClickConnectEnd, onConnectStart, onConnectEnd, on
 const { dragIndicator, onPaneMouseLeave, onPaneMouseMove, onPaneClick } = useFlowChartDropManager(flowChartModel);
 useFlowChartHoverManager(flowChartModel);
 
-function onNodeDragStop(event: { node: { id: string; position: { x: number; y: number }; type?: string } }) {
-    if (event.node.type === FactoryNodeTypeName) {
-        const data = flowChartModel.factoryById(event.node.id);
+function onNodeDragStop(evt: { node: { id: string; position: { x: number; y: number }; type?: string } }) {
+    if (evt.node.type === FactoryNodeTypeName) {
+        const data = flowChartModel.factoryById(evt.node.id);
         if (data) {
-            historyManager.execute(new MoveFactoryAction(data.factoryId, event.node.position));
+            historyManager.execute(new MoveFactoryAction(data.factoryId, evt.node.position));
         }
     }
 }

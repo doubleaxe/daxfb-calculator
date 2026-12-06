@@ -4,9 +4,9 @@ export class SetChartNameAction extends ActionBase {
     private readonly __name: string;
     private __nameOld: string | undefined;
 
-    constructor(name: string) {
+    constructor(chartName: string) {
         super();
-        this.__name = name;
+        this.__name = chartName;
     }
 
     override redo() {

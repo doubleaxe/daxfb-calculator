@@ -69,9 +69,9 @@ const currentPageItems = computed(() => {
     return filteredItems.value.slice(start, start + ITEMS_PER_PAGE);
 });
 
-function handleComplete(event: AutoCompleteCompleteEvent) {
-    // console.log(`handleComplete ${event.query}`);
-    search.value = event.query ?? '';
+function handleComplete(evt: AutoCompleteCompleteEvent) {
+    // console.log(`handleComplete ${evt.query}`);
+    search.value = evt.query ?? '';
     debouncedUpdateFilteredItems().catch(() => {});
 }
 
@@ -94,8 +94,8 @@ function handleDirectionChange(value: number) {
     filter.setDirection(value);
 }
 
-function handlePageChange(event: PageState) {
-    firstRecordIndex.value = event.first;
+function handlePageChange(evt: PageState) {
+    firstRecordIndex.value = evt.first;
 }
 </script>
 

@@ -16,8 +16,8 @@ export default function useFlowChartHoverManager(flowChartModel: FlowChartModelB
         statusBarStore.setHoveredItem(undefined);
     }
 
-    function onPointerOver(event: PointerEvent) {
-        statusBarStore.setHoveredItem(factoryFromEvent(event.target)?.label);
+    function onPointerOver(evt: PointerEvent) {
+        statusBarStore.setHoveredItem(factoryFromEvent(evt.target)?.label);
     }
 
     useFlowChartEvents(() => [flowChartModel.events.on('panePointerLeave', onPointerLeave)]);

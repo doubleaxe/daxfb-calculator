@@ -37,10 +37,10 @@ const items = computed<MenuItem[]>(() => [
     },
 ]);
 
-function toggle(event: Event) {
+function toggle(evt: Event) {
     const _menu = menu.value;
     if (!_menu) return;
-    _menu.toggle(event);
+    _menu.toggle(evt);
 }
 
 defineExpose({ toggle });

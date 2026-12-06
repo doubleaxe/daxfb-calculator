@@ -34,22 +34,22 @@ function isEditableTarget(target: EventTarget | null) {
     return target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName);
 }
 
-function handleKeydown(event: KeyboardEvent) {
-    if (!event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.key.toLowerCase() !== 'z') return;
-    if (isEditableTarget(event.target)) return;
+function handleKeydown(evt: KeyboardEvent) {
+    if (!evt.ctrlKey || evt.altKey || evt.metaKey) return;
+    if (evt.key.toLowerCase() !== 'z') return;
+    if (isEditableTarget(evt.target)) return;
 
-    if (event.shiftKey) {
+    if (evt.shiftKey) {
         if (!historyManager.canRedo) return;
         historyManager.redo();
     } else {
         if (!historyManager.canUndo) return;
         historyManager.undo();
     }
-    event.preventDefault();
+    evt.preventDefault();
 }
 
-useEventListener(globalThis, 'keydown', handleKeydown);
+useEventListener(window, 'keydown', handleKeydown);
 </script>
 
 <template>

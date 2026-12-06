@@ -23,15 +23,15 @@ export default function useFlowChartDropManager(flowChartModel: FlowChartModelBa
     const dragIndicator = ref<FlowChartDropIndicatorState>({ x: 0, y: 0 });
 
     useDragDropMonitor({
-        onDragEnd(event) {
-            if (event.operation.target?.id !== FlowChartDroppable) {
+        onDragEnd(evt) {
+            if (evt.operation.target?.id !== FlowChartDroppable) {
                 return;
             }
-            const factoryKey = event.operation.source?.id;
+            const factoryKey = evt.operation.source?.id;
             if (!factoryKey) {
                 return;
             }
-            const rect = event.operation.position.current;
+            const rect = evt.operation.position.current;
             const position = screenToFlowPosition({
                 x: rect?.x ?? 0,
                 y: rect?.y ?? 0,
@@ -44,11 +44,11 @@ export default function useFlowChartDropManager(flowChartModel: FlowChartModelBa
         dragIndicator.value = { x: 0, y: 0 };
     }
 
-    function onPaneMouseMove(event: MouseEvent) {
+    function onPaneMouseMove(evt: MouseEvent) {
         const haveAnyMode = factoryPaletteState.selectedFactory;
         if (!haveAnyMode) return;
 
-        const target = event.target instanceof HTMLElement || event.target instanceof SVGElement ? event.target : null;
+        const target = evt.target instanceof HTMLElement || evt.target instanceof SVGElement ? evt.target : null;
         let current = target;
         let aboveAnyItem = false;
         while (current && current !== document.body && current.getAttribute('id') !== FlowChartFrameId) {
@@ -68,19 +68,19 @@ export default function useFlowChartDropManager(flowChartModel: FlowChartModelBa
             // drop from palette
             const rect = vueFlow.vueFlowRef?.getBoundingClientRect();
             dragIndicator.value = {
-                x: event.clientX - (rect?.left ?? 0),
-                y: event.clientY - (rect?.top ?? 0),
+                x: evt.clientX - (rect?.left ?? 0),
+                y: evt.clientY - (rect?.top ?? 0),
                 visible: true,
                 item: factoryPaletteState.selectedFactory,
             };
         }
     }
 
-    function onPaneClick(event: MouseEvent) {
+    function onPaneClick(evt: MouseEvent) {
         if (!factoryPaletteState.selectedFactory) return;
         const position = screenToFlowPosition({
-            x: event.clientX,
-            y: event.clientY,
+            x: evt.clientX,
+            y: evt.clientY,
         });
         historyManager.execute(new AddFactoryAction(String(factoryPaletteState.selectedFactory.key), position));
         factoryPaletteState.setSelectedFactory(undefined);

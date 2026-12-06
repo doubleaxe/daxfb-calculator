@@ -23,7 +23,7 @@ export type ConnectionMode = (typeof ConnectionMode)[keyof typeof ConnectionMode
 export class FlowConnectionStateImpl {
     private readonly flowChartModel: FlowChartModelBase;
     private readonly statusBarStore: StatusBarStore;
-    origin: RecipeIOModelBase | undefined = undefined;
+    source: RecipeIOModelBase | undefined = undefined;
     possibleDests: {
         factory: FactoryModelBase;
         ioPort?: RecipeIOModelBase;
@@ -37,10 +37,10 @@ export class FlowConnectionStateImpl {
     }
 
     clearActiveConnection() {
-        if (this.origin) {
-            this.origin.status = EdgeStatus.None;
-            this.origin.factory.status = NodeStatus.None;
-            this.origin = undefined;
+        if (this.source) {
+            this.source.status = EdgeStatus.None;
+            this.source.factory.status = NodeStatus.None;
+            this.source = undefined;
         }
         if (this.possibleDests.length) {
             this.possibleDests.forEach((dest) => {
@@ -60,12 +60,12 @@ export class FlowConnectionStateImpl {
         this.statusBarStore.setSelectedItem(undefined);
     }
 
-    startConnection(origin: RecipeIOModelBase, connectionMode: ConnectionMode) {
+    startConnection(source: RecipeIOModelBase, connectionMode: ConnectionMode) {
         const flowChartModel = this.flowChartModel;
-        this.origin = origin;
-        origin.status = EdgeStatus.ConnectionOrigin;
+        this.source = source;
+        source.status = EdgeStatus.ConnectionOrigin;
 
-        const possibleDests = flowChartModel.findConnectable(origin);
+        const possibleDests = flowChartModel.findConnectable(source);
         this.possibleDests = possibleDests;
         possibleDests.forEach((dest) => {
             dest.factory.status = dest.ioPort ? NodeStatus.ConnectionDest : NodeStatus.PossibleDest;
@@ -73,8 +73,8 @@ export class FlowConnectionStateImpl {
         });
 
         this.connectedDests = [];
-        for (const link of origin.links) {
-            const connectedDest = link.getOtherSide(origin);
+        for (const link of source.links) {
+            const connectedDest = link.getOtherSide(source);
             if (connectedDest) {
                 this.connectedDests.push(connectedDest);
                 connectedDest.factory.status = NodeStatus.ConnectedDest;
@@ -83,7 +83,7 @@ export class FlowConnectionStateImpl {
         }
 
         this.connectionMode = connectionMode;
-        this.statusBarStore.setSelectedItem(origin.label);
+        this.statusBarStore.setSelectedItem(source.label);
     }
 }
 

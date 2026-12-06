@@ -15,14 +15,14 @@ const flowChartModel = useFlowChartModelBase();
 const element = useTemplateRef('element');
 useDroppable({ id: FlowChartDroppable, element });
 
-function onClick(event: MouseEvent) {
-    flowChartModel.events.emit('paneClickAnywhere', event);
+function onClick(evt: MouseEvent) {
+    flowChartModel.events.emit('paneClickAnywhere', evt);
 }
-function onPointerLeave(event: PointerEvent) {
-    flowChartModel.events.emit('panePointerLeave', event);
+function onPointerLeave(evt: PointerEvent) {
+    flowChartModel.events.emit('panePointerLeave', evt);
 }
-function onPointerOver(event: PointerEvent) {
-    flowChartModel.events.emit('panePointerOver', event);
+function onPointerOver(evt: PointerEvent) {
+    flowChartModel.events.emit('panePointerOver', evt);
 }
 </script>
 

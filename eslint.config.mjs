@@ -45,7 +45,7 @@ export default defineConfig([
     },
     {
         name: 'web',
-        files: ['packages/calculator-ui/**'],
+        files: ['packages/calculator-core/**', 'packages/calculator-games/**', 'packages/calculator-ui/**'],
         ignores: [...nodeFiles],
         extends: [configs.browser],
     },

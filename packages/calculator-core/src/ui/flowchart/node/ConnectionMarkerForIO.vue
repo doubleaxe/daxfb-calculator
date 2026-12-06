@@ -7,11 +7,11 @@ import { actionIconIndicatorStyle } from '#core/styles/ActionIconIndicator.js';
 
 import { EdgeStatusConfig } from './StatusConfig.js';
 
-const { status } = defineProps<{
+const { status: edgeStatus } = defineProps<{
     status: EdgeStatus;
 }>();
 
-const markerConfig = computed(() => EdgeStatusConfig[status]);
+const markerConfig = computed(() => EdgeStatusConfig[edgeStatus]);
 </script>
 
 <template>

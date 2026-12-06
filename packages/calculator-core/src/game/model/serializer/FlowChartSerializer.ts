@@ -37,7 +37,7 @@ export function createFlowChartEncoder(gameData: GameDataBase, options: FlowChar
     const gameHeader = gameData.description.shortName;
 
     function getCurrentUrl() {
-        return new URL(globalThis.location?.href ?? 'http://localhost/');
+        return new URL(window.location?.href ?? 'http://localhost/');
     }
 
     function encodeFlowChart(savedFlowChart: SerializedFlowChart) {
@@ -110,7 +110,7 @@ export function createFlowChartDecoder(shortName: string, errorCollector: ErrorC
     }
 
     function getGameSavedFromCurrentUrl() {
-        return new URLSearchParams(globalThis.location?.search ?? '').get(GAME_SAVED_PARAM) ?? undefined;
+        return new URLSearchParams(window.location?.search ?? '').get(GAME_SAVED_PARAM) ?? undefined;
     }
 
     function loadCompressed(encoded: string) {

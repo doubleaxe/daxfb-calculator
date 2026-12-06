@@ -45,7 +45,7 @@ function showError(err: unknown) {
 
 async function paste() {
     try {
-        loadedFlowChart.value = await globalThis.navigator.clipboard.readText();
+        loadedFlowChart.value = await window.navigator.clipboard.readText();
         fileName.value = '';
         errors.value = [];
     } catch (err) {
@@ -57,8 +57,8 @@ function openFilePicker() {
     inputFile.value?.click();
 }
 
-async function loadFlowChartFromFile(event: Event) {
-    const input = event.target as HTMLInputElement;
+async function loadFlowChartFromFile(evt: Event) {
+    const input = evt.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;

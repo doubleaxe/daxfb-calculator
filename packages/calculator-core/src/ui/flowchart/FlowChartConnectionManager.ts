@@ -30,9 +30,9 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
         pendingDrag = undefined;
     }
 
-    function onPendingDragMove(event: PointerEvent) {
+    function onPendingDragMove(evt: PointerEvent) {
         if (!pendingDrag) return;
-        const distance = Math.hypot(event.clientX - pendingDrag.x, event.clientY - pendingDrag.y);
+        const distance = Math.hypot(evt.clientX - pendingDrag.x, evt.clientY - pendingDrag.y);
         if (distance < DragThreshold) return;
 
         const ioPort = pendingDrag.ioPort;
@@ -76,8 +76,8 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
         // drag mode, otherwise the click origin is cleared before the click
         // event arrives.
         detachPendingDrag();
-        const event = params.event;
-        const point = event && 'touches' in event ? event.touches[0] : event;
+        const evt = params.event;
+        const point = evt && 'touches' in evt ? evt.touches[0] : evt;
         pendingDrag = { ioPort, x: point?.clientX ?? 0, y: point?.clientY ?? 0 };
         window.addEventListener('pointermove', onPendingDragMove);
     }
@@ -91,13 +91,13 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
     }
 
     function onConnect(connection: Connection) {
-        const origin = flowConnectionState.origin;
-        if (!origin) return;
+        const source = flowConnectionState.source;
+        if (!source) return;
 
-        const originFactoryId = origin.isInput ? connection.target : connection.source;
-        const originHandleId = origin.isInput ? connection.targetHandle : connection.sourceHandle;
-        const destFactoryId = origin.isInput ? connection.source : connection.target;
-        const destHandleId = origin.isInput ? connection.sourceHandle : connection.targetHandle;
+        const originFactoryId = source.isInput ? connection.target : connection.source;
+        const originHandleId = source.isInput ? connection.targetHandle : connection.sourceHandle;
+        const destFactoryId = source.isInput ? connection.source : connection.target;
+        const destHandleId = source.isInput ? connection.sourceHandle : connection.targetHandle;
         if (!originFactoryId || !originHandleId || !destFactoryId || !destHandleId) return;
 
         if (destFactoryId === destHandleId) {
@@ -111,8 +111,8 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
     }
 
     const isValidConnection: IsValidConnection = (connection) => {
-        const origin = flowConnectionState.origin;
-        if (!origin) {
+        const source = flowConnectionState.source;
+        if (!source) {
             if (connection.source && connection.target && connection.sourceHandle && connection.targetHandle) {
                 // vueflow rechecks connection after we already created it
                 const ioPort1 = flowChartModel.ioPortById(connection.sourceHandle);
@@ -122,20 +122,22 @@ export default function useFlowChartConnectionManager(flowChartModel: FlowChartM
             return false;
         }
 
-        const destFactoryId = origin.isInput ? connection.source : connection.target;
-        const destHandleId = origin.isInput ? connection.sourceHandle : connection.targetHandle;
+        const destFactoryId = source.isInput ? connection.source : connection.target;
+        const destHandleId = source.isInput ? connection.sourceHandle : connection.targetHandle;
         if (!destFactoryId || !destHandleId) return false;
 
         if (destFactoryId === destHandleId) {
             // factory handle
             const destFactory = flowChartModel.factoryById(destFactoryId);
             if (!destFactory) return false;
-            return [NodeStatus.PossibleDest].some((status) => status === destFactory.status);
+            return [NodeStatus.PossibleDest].some((nodeStatus) => nodeStatus === destFactory.status);
         }
 
         const destIoPort = flowChartModel.ioPortById(destHandleId);
         if (!destIoPort) return false;
-        return [EdgeStatus.ConnectedDest, EdgeStatus.ConnectionDest].some((status) => status === destIoPort.status);
+        return [EdgeStatus.ConnectedDest, EdgeStatus.ConnectionDest].some(
+            (edgeStatus) => edgeStatus === destIoPort.status
+        );
     };
 
     return {

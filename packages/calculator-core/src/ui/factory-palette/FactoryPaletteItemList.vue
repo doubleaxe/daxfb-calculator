@@ -21,9 +21,9 @@ const statusBarStore = useStatusBarStore();
 const dragItem = shallowRef<GameItemBase | undefined>(undefined);
 
 useDragDropMonitor({
-    onDragStart(event) {
-        if (typeof event.operation.source?.id === 'string') {
-            const draggedFactory = gameData.getGameItem(event.operation.source.id);
+    onDragStart(evt) {
+        if (typeof evt.operation.source?.id === 'string') {
+            const draggedFactory = gameData.getGameItem(evt.operation.source.id);
             dragItem.value = draggedFactory;
             factoryPaletteState.setSelectedFactory(undefined);
             statusBarStore.setHoveredItem(undefined);
@@ -53,18 +53,18 @@ function handleItemClick(factory: GameItemBase | undefined) {
     statusBarStore.setSelectedItem(selectedFactory?.label);
 }
 
-function handleItemHover(event: PointerEvent) {
-    statusBarStore.setHoveredItem(factoryFromEvent(event.target)?.label);
+function handleItemHover(evt: PointerEvent) {
+    statusBarStore.setHoveredItem(factoryFromEvent(evt.target)?.label);
 }
 
 function handleItemLeave() {
     statusBarStore.setHoveredItem(undefined);
 }
 
-function handleItemKeydown(event: KeyboardEvent) {
-    if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        handleItemClick(factoryFromEvent(event.target));
+function handleItemKeydown(evt: KeyboardEvent) {
+    if (evt.key === 'Enter' || evt.key === ' ') {
+        evt.preventDefault();
+        handleItemClick(factoryFromEvent(evt.target));
     }
 }
 </script>

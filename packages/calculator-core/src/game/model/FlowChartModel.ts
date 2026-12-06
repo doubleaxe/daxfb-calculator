@@ -111,8 +111,8 @@ export abstract class FlowChartModelBaseImpl {
     get chartName() {
         return this.__chartName;
     }
-    setChartName(name: string) {
-        this.__chartName = name;
+    setChartName(chartName: string) {
+        this.__chartName = chartName;
     }
     resetChartName() {
         this.__chartName = this.defaultChartName;

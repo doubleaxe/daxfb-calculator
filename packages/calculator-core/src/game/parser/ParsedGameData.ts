@@ -404,8 +404,8 @@ export abstract class GameDataBaseImpl<
     getGameItem(key: string) {
         return this.#gameItemsMap.get(key);
     }
-    getGameItemByName(name: string) {
-        return this.#gameItemsByNameMap.get(name);
+    getGameItemByName(itemName: string) {
+        return this.#gameItemsByNameMap.get(itemName);
     }
     getItemRecipeDictionary(item?: GameItemBase) {
         return item?.recipeDictionary ?? this.#emptyRecipeDictionary;

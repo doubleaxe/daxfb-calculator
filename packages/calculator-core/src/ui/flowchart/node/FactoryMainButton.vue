@@ -17,23 +17,23 @@ const hasRecipeMenu = computed(() => data.recipes.length > 1);
 
 const recipeMenu = useTemplateRef<{ toggle: (event: Event) => void } | null>('recipeMenu');
 
-function toggle(event: Event) {
+function toggle(evt: Event) {
     if (!hasRecipeMenu.value) return;
-    recipeMenu.value?.toggle(event);
+    recipeMenu.value?.toggle(evt);
 }
 
 const flowConnectionState = useFlowConnectionState();
 const { updateNodeInternals } = useVueFlow();
 
 const edgePosition = computed(() => {
-    const origin = flowConnectionState.origin;
-    if (!origin) return Position.Top;
-    const isLeft = data.isFlipped ? origin.isInput : !origin.isInput;
+    const source = flowConnectionState.source;
+    if (!source) return Position.Top;
+    const isLeft = data.isFlipped ? source.isInput : !source.isInput;
     return isLeft ? Position.Left : Position.Right;
 });
 
-const showHandle = computed(() => data.status === NodeStatus.PossibleDest && !!flowConnectionState.origin);
-const handleType = computed(() => (flowConnectionState.origin?.isInput ? 'source' : 'target'));
+const showHandle = computed(() => data.status === NodeStatus.PossibleDest && !!flowConnectionState.source);
+const handleType = computed(() => (flowConnectionState.source?.isInput ? 'source' : 'target'));
 
 watch(
     () => data.status,
