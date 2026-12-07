@@ -78,12 +78,10 @@ export function createFlowChartEncoder(gameData: GameDataBase, options: FlowChar
         return chunks.join('\n');
     }
 
-    return Object.freeze({
+    return {
         encode: encodeFlowChart,
-    });
+    };
 }
-
-export type FlowChartEncoderBase = ReturnType<typeof createFlowChartEncoder>;
 
 export function createFlowChartDecoder(shortName: string, errorCollector: ErrorCollector) {
     const gameHeader = shortName;
@@ -107,10 +105,6 @@ export function createFlowChartDecoder(shortName: string, errorCollector: ErrorC
         if (gameSaved) return gameSaved;
         const match = /[?&]gameSaved=([^&#]+)/.exec(url);
         return match?.[1] ? decodeURIComponent(match[1]) : undefined;
-    }
-
-    function getGameSavedFromCurrentUrl() {
-        return new URLSearchParams(window.location?.search ?? '').get(GAME_SAVED_PARAM) ?? undefined;
     }
 
     function loadCompressed(encoded: string) {
@@ -153,14 +147,15 @@ export function createFlowChartDecoder(shortName: string, errorCollector: ErrorC
     }
 
     function fallbackDecode(encoded: string, rawEncoded: string): unknown {
+        let lastError: unknown;
         try {
             if (encoded.startsWith('{')) return parseJson(encoded);
             if (rawEncoded.startsWith('{')) return parseJson(rawEncoded);
 
-            if (encoded.startsWith('e')) return parseJson(loadEncoded(encoded));
-            if (rawEncoded.startsWith('e')) return parseJson(loadEncoded(rawEncoded));
+            if (encoded.startsWith('ey')) return parseJson(loadEncoded(encoded));
+            if (rawEncoded.startsWith('ey')) return parseJson(loadEncoded(rawEncoded));
         } catch (err) {
-            logError(err);
+            lastError = err;
         }
         let decompressed = loadCompressed(encoded);
         if (!decompressed) {
@@ -170,8 +165,11 @@ export function createFlowChartDecoder(shortName: string, errorCollector: ErrorC
             try {
                 return parseJson(decompressed);
             } catch (err) {
-                logError(err);
+                lastError ??= err;
             }
+        }
+        if (lastError) {
+            logError(lastError);
         }
         return undefined;
     }
@@ -239,21 +237,12 @@ export function createFlowChartDecoder(shortName: string, errorCollector: ErrorC
         return undefined;
     }
 
-    function decodeFromUrlParam(gameSaved?: string) {
-        const gameSavedParam = gameSaved ?? getGameSavedFromCurrentUrl();
-        if (!gameSavedParam) return undefined;
-        const decompressed = loadCompressed(gameSavedParam);
-        if (!decompressed) return undefined;
-        const savedFlowChart = parseJson(decompressed);
-        if (!savedFlowChart) return undefined;
-        return loadParsedData(savedFlowChart);
-    }
-
-    return Object.freeze({
+    return {
         decode: decodeFlowChart,
-        decodeFromUrlParam,
         logError,
-    });
+    };
 }
 
-export type FlowChartDecoderBase = ReturnType<typeof createFlowChartDecoder>;
+export function getGameSavedFromCurrentUrl() {
+    return new URLSearchParams(window.location?.search ?? '').get(GAME_SAVED_PARAM) ?? undefined;
+}

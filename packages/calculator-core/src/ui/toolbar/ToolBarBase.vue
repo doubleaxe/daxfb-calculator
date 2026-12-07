@@ -3,13 +3,13 @@ import { useHistoryManager } from '@daxfb/core/game/actions/index.js';
 import { css } from '@daxfb/styles/css';
 import { hstack } from '@daxfb/styles/patterns';
 import {
+    PhArrowSquareIn,
     PhArrowUUpLeft,
     PhArrowUUpRight,
-    PhDownloadSimple,
     PhList,
     PhMoon,
+    PhShareFat,
     PhSun,
-    PhUploadSimple,
     PhX,
 } from '@phosphor-icons/vue';
 import { useEventListener } from '@vueuse/core';
@@ -73,7 +73,7 @@ useEventListener(window, 'keydown', handleKeydown);
                 variant="outlined"
                 @click="importDialogVisible = true"
             >
-                <PhUploadSimple />
+                <PhArrowSquareIn />
             </Button>
             <Button
                 aria-label="Export flow chart"
@@ -81,7 +81,7 @@ useEventListener(window, 'keydown', handleKeydown);
                 variant="outlined"
                 @click="exportDialogVisible = true"
             >
-                <PhDownloadSimple />
+                <PhShareFat />
             </Button>
             <Button
                 aria-label="Undo"

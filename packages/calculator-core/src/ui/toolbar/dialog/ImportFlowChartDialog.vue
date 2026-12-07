@@ -5,27 +5,23 @@ import { PhClipboardText, PhDownloadSimple, PhFileArrowUp } from '@phosphor-icon
 import { useClipboard } from '@vueuse/core';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import Message from 'primevue/message';
 import Textarea from 'primevue/textarea';
 import { ref, useTemplateRef, watch } from 'vue';
 
-import {
-    createFlowChartDecoder,
-    decodeFlowChartNameHeader,
-    fileNameToFlowChartName,
-    useFlowChartModelBase,
-} from '#core/game/model/index.js';
-import { ErrorCollector } from '#core/utils/ErrorCollector.js';
+import { useFlowChartModelBase } from '#core/game/model/index.js';
+import { useWaitDialogHidden } from '#core/utils/composables/WaitDialogHidden.js';
+import { showError } from '#core/utils/ErrorCollector.js';
+import { loadFlowChart } from '#core/utils/LoadFlowChart.js';
 
 const visible = defineModel<boolean>({ required: true });
 
+const LoadFlowChartErrorTitle = 'Error loading flowchart';
 const flowChartModel = useFlowChartModelBase();
-const shortName = flowChartModel.gameData.description.shortName;
 
 const loadedFlowChart = ref('');
 const fileName = ref('');
-const errors = ref<string[]>([]);
 const inputFile = useTemplateRef<HTMLInputElement>('inputFile');
+const { hideDialogAndWait, onAfterHide } = useWaitDialogHidden(visible);
 
 const dialogClass = css({
     width: { base: '[100vw]', md: '[100vw]', lg: '[42rem]' },
@@ -39,17 +35,12 @@ const dialogClass = css({
 
 const { isSupported: isClipboardSupported } = useClipboard();
 
-function showError(err: unknown) {
-    errors.value = new ErrorCollector().collectError(err).print();
-}
-
 async function paste() {
     try {
         loadedFlowChart.value = await window.navigator.clipboard.readText();
         fileName.value = '';
-        errors.value = [];
     } catch (err) {
-        showError(err);
+        showError(err, LoadFlowChartErrorTitle);
     }
 }
 
@@ -65,48 +56,24 @@ async function loadFlowChartFromFile(evt: Event) {
     try {
         loadedFlowChart.value = await file.text();
         fileName.value = file.name;
-        errors.value = [];
     } catch (err) {
-        showError(err);
+        showError(err, LoadFlowChartErrorTitle);
     }
+    await load();
 }
 
-function load() {
-    errors.value = [];
-    if (!loadedFlowChart.value.trim()) {
-        errors.value = ['No flow chart data'];
-        return;
+async function load() {
+    const { loaded, errorCollector } = loadFlowChart(flowChartModel, loadedFlowChart.value, fileName);
+    if (loaded) {
+        await hideDialogAndWait();
     }
-    const { flowChartName, encodedFlowChart } = decodeFlowChartNameHeader(loadedFlowChart.value);
-    const decodeErrors = new ErrorCollector();
-    const decoder = createFlowChartDecoder(shortName, decodeErrors);
-    const serializedFlowChart = decoder.decode(encodedFlowChart);
-    if (!serializedFlowChart) {
-        errors.value = decodeErrors.print();
-        if (!errors.value.length) {
-            errors.value = ['Failed to decode flow chart'];
-        }
-        return;
-    }
-    const loadErrors = new ErrorCollector();
-    flowChartModel.load(serializedFlowChart, loadErrors);
-    if (loadErrors.haveErrors) {
-        errors.value = loadErrors.print();
-        return;
-    }
-    if (flowChartName) {
-        flowChartModel.setChartName(flowChartName);
-    } else if (fileName.value) {
-        flowChartModel.setChartName(fileNameToFlowChartName(fileName.value));
-    }
-    visible.value = false;
+    errorCollector?.showError();
 }
 
 watch(visible, (value) => {
     if (!value) return;
     loadedFlowChart.value = '';
     fileName.value = '';
-    errors.value = [];
 });
 </script>
 
@@ -117,6 +84,7 @@ watch(visible, (value) => {
         modal
         dismissable-mask
         :pt="{ root: { class: dialogClass } }"
+        @after-hide="onAfterHide"
     >
         <div :class="vstack({ gap: '3', width: 'full' })">
             <div :class="hstack({ gap: '2', alignItems: 'flex-start', width: 'full' })">
@@ -169,9 +137,6 @@ watch(visible, (value) => {
                     />
                 </div>
             </div>
-            <Message v-for="(error, index) in errors" :key="index" severity="error" :closable="false">
-                {{ error }}
-            </Message>
             <Button severity="primary" :class="hstack({ gap: '1', justifyContent: 'center' })" @click="load()">
                 <PhDownloadSimple />
                 <span>Import Flow Chart</span>
