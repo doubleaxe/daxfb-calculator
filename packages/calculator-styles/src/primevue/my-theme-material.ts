@@ -2,6 +2,8 @@ import { token } from '@daxfb/styles/tokens';
 import MaterialPreset from '@primeuix/themes/material';
 import type { Preset } from '@primeuix/themes/types';
 
+import primitive from './primitive.js';
+
 // panda is the primary source of truth, we build the primevue theme based on it
 // override everything, do not merge (definePreset is deepMerge)
 // remove now unused base color palette
@@ -244,8 +246,9 @@ const semantic = {
     },
 };
 
-const Panda: Preset<{ semantic: typeof semantic }> = {
+const Panda: Preset<{ primitive: typeof primitive; semantic: typeof semantic }> = {
     components: Material.components,
+    primitive,
     semantic,
 };
 
