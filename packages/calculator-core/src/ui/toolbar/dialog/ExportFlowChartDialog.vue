@@ -195,7 +195,7 @@ watch([exportFormat, exportTarget], debouncedUpdateTargetedFlowChart);
                         <span>Share</span>
                     </Button>
                     <Button
-                        severity="secondary"
+                        severity="info"
                         variant="outlined"
                         size="small"
                         fluid

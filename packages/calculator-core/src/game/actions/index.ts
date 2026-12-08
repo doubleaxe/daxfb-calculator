@@ -9,6 +9,7 @@ export * from './factory/SetFactoryLockedAction.js';
 export * from './factory/SetFactoryWeightAction.js';
 export * from './factory/UpgradeFactoryAction.js';
 export * from './flowchart/AddFactoryAction.js';
+export * from './flowchart/LoadFlowChartAction.js';
 export * from './flowchart/SetChartNameAction.js';
 export * from './HistoryManagerContext.js';
 export * from './link/CreateLinkAction.js';

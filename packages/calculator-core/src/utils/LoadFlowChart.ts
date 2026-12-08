@@ -1,5 +1,6 @@
 import { type Ref, unref } from 'vue';
 
+import { type HistoryManager, LoadFlowChartAction } from '#core/game/actions/index.js';
 import {
     createFlowChartDecoder,
     decodeFlowChartNameHeader,
@@ -13,7 +14,8 @@ import { createErrorCollector } from './ErrorCollector.js';
 export function loadFlowChart(
     flowChartModel: FlowChartModelBase,
     encodedFlowChart: Ref<string | undefined> | string,
-    fileName?: Ref<string | undefined> | string
+    fileName?: Ref<string | undefined> | string,
+    historyManager?: HistoryManager
 ) {
     const _encodedFlowChart = unref(encodedFlowChart);
     if (!_encodedFlowChart?.trim()) {
@@ -34,13 +36,20 @@ export function loadFlowChart(
         };
     }
 
-    const loadErrors = createErrorCollector("FlowChart possibly wasn't loaded correctly", true);
-    flowChartModel.load(serializedFlowChart, loadErrors);
+    let chartName: string | undefined;
     if (flowChartName) {
-        flowChartModel.setChartName(flowChartName);
+        chartName = flowChartName;
     } else {
         const _fileName = unref(fileName);
-        if (_fileName) flowChartModel.setChartName(fileNameToFlowChartName(_fileName));
+        if (_fileName) chartName = fileNameToFlowChartName(_fileName);
+    }
+
+    const loadErrors = createErrorCollector("FlowChart possibly wasn't loaded correctly", true);
+    if (historyManager) {
+        historyManager.execute(new LoadFlowChartAction(serializedFlowChart, chartName, loadErrors));
+    } else {
+        flowChartModel.load(serializedFlowChart, loadErrors);
+        if (chartName) flowChartModel.setChartName(chartName);
     }
 
     if (loadErrors.haveErrors) {

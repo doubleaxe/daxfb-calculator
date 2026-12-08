@@ -54,8 +54,12 @@ export class ModelSnapshotToSerializedCompactFormBase {
         }
 
         const links: IOLinkSnapshotBase[] = [];
+        const seenLinkIds = new Set<string>();
         for (const ioPortEntry of ioPortMap.values()) {
             for (const link of ioPortEntry.ioPort.snapshot.links) {
+                //a link is stored on both of its io ports, so we collect it only once
+                if (seenLinkIds.has(link.snapshot.linkId)) continue;
+                seenLinkIds.add(link.snapshot.linkId);
                 links.push(link);
             }
         }
@@ -126,8 +130,8 @@ export class ModelSnapshotToSerializedCompactFormBase {
         const target = ioPortMap.get(snapshot.targetIoPortId);
         const sourceRecipe = source ? this.__getGameRecipe(source.factory, source.recipe) : undefined;
         const targetRecipe = target ? this.__getGameRecipe(target.factory, target.recipe) : undefined;
-        const inputIndex = factoryIndexes.get(target?.factory.snapshot.key ?? '') ?? 0;
-        const outputIndex = factoryIndexes.get(source?.factory.snapshot.key ?? '') ?? 0;
+        const inputIndex = factoryIndexes.get(target?.factory.snapshot.factoryId ?? '') ?? 0;
+        const outputIndex = factoryIndexes.get(source?.factory.snapshot.factoryId ?? '') ?? 0;
         //if we can link by multiple paths for same io port - then link is ambiguous
         //we should store name as well in this case
         let isAmbiguous = false;

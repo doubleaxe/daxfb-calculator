@@ -221,22 +221,11 @@ export abstract class FlowChartModelBaseImpl {
             serialized,
             errorCollector
         );
-        this.__load(snapshot, errorCollector);
-    }
-
-    protected __load(snapshot: FlowChartSnapshotBase, errorCollector?: ErrorCollector) {
-        this.__solveFrozen = true;
         try {
-            this.__clear();
             snapshot.loadFromSnapshot();
         } catch (err) {
             errorCollector?.collectError(err);
-        } finally {
-            this.__solveFrozen = false;
         }
-        this.requestSolveGraph();
-        this.__factoriesGeneration++;
-        this.__linksGeneration++;
     }
 
     saveToSnapshot(): SnapshotBase {
@@ -251,10 +240,21 @@ export abstract class FlowChartModelBaseImpl {
         snapshot.freeze();
         return snapshot;
     }
+    __loadFromSnapshotBegin(_snapshot: FlowChartSnapshotBase) {
+        this.__solveFrozen = true;
+        this.__clear();
+    }
     __loadFromSnapshot(_snapshot: FlowChartSnapshotBase) {
         const snapshot = _snapshot.snapshot;
-        resetIdStore(snapshot.nextId);
         this.__chartName = snapshot.chartName || this.defaultChartName;
+    }
+    __loadFromSnapshotFinish(_snapshot: FlowChartSnapshotBase) {
+        const snapshot = _snapshot.snapshot;
+        resetIdStore(snapshot.nextId);
+        this.__solveFrozen = false;
+        this.requestSolveGraph();
+        this.__factoriesGeneration++;
+        this.__linksGeneration++;
     }
 
     requestSolveGraph() {

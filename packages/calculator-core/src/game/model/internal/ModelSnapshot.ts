@@ -257,7 +257,12 @@ export class FlowChartSnapshotBase extends SnapshotBaseImpl {
     }
 
     override loadFromSnapshot(options?: LoadFromSnapshotOptions) {
-        this.__loadFromSnapshot(options);
+        this.flowChart.__loadFromSnapshotBegin(this);
+        try {
+            this.__loadFromSnapshot(options);
+        } finally {
+            this.flowChart.__loadFromSnapshotFinish(this);
+        }
     }
 
     protected __loadFromSnapshot(options?: LoadFromSnapshotOptions) {

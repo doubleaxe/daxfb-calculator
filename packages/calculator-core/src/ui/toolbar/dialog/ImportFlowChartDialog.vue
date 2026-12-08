@@ -8,6 +8,7 @@ import Dialog from 'primevue/dialog';
 import Textarea from 'primevue/textarea';
 import { ref, useTemplateRef, watch } from 'vue';
 
+import { useHistoryManager } from '#core/game/actions/index.js';
 import { useFlowChartModelBase } from '#core/game/model/index.js';
 import { useWaitDialogHidden } from '#core/utils/composables/WaitDialogHidden.js';
 import { showError } from '#core/utils/ErrorCollector.js';
@@ -17,6 +18,7 @@ const visible = defineModel<boolean>({ required: true });
 
 const LoadFlowChartErrorTitle = 'Error loading flowchart';
 const flowChartModel = useFlowChartModelBase();
+const historyManager = useHistoryManager();
 
 const loadedFlowChart = ref('');
 const fileName = ref('');
@@ -63,7 +65,12 @@ async function loadFlowChartFromFile(evt: Event) {
 }
 
 async function load() {
-    const { loaded, errorCollector } = loadFlowChart(flowChartModel, loadedFlowChart.value, fileName);
+    const { loaded, errorCollector } = loadFlowChart(
+        flowChartModel,
+        loadedFlowChart.value,
+        fileName,
+        historyManager
+    );
     if (loaded) {
         await hideDialogAndWait();
     }
@@ -118,7 +125,7 @@ watch(visible, (value) => {
                         <span>Paste From Clipboard</span>
                     </Button>
                     <Button
-                        severity="secondary"
+                        severity="info"
                         variant="outlined"
                         size="small"
                         fluid
