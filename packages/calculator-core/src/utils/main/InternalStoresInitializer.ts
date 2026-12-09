@@ -20,26 +20,21 @@ export type InternalStoresInitializerOptions = {
 export default function useInternalStoresInitializer(options: InternalStoresInitializerOptions) {
     const gameData = options.gameData ?? useGameDataBase();
 
-    const filterStore = options.store ?? new FilterStoreBaseImpl(gameData);
-    useProvideFilterStoreBase(filterStore);
+    const filterStore = useProvideFilterStoreBase(options.store ?? new FilterStoreBaseImpl(gameData));
 
-    const factoryPaletteState = new FactoryPaletteStateImpl();
-    useProvideFactoryPaletteState(factoryPaletteState);
+    const factoryPaletteState = useProvideFactoryPaletteState(new FactoryPaletteStateImpl());
 
-    const statusBarStore = new StatusBarStoreImpl();
-    useProvideStatusBarStore(statusBarStore);
+    const statusBarStore = useProvideStatusBarStore(new StatusBarStoreImpl());
 
-    const debuggerStore = new DebuggerStoreImpl();
-    useProvideDebuggerStore(debuggerStore);
+    const debuggerStore = useProvideDebuggerStore(new DebuggerStoreImpl());
 
-    const flowChartModel = options.flowChartModel;
-    useProvideFlowChartModelBase(flowChartModel);
+    const flowChartModel = useProvideFlowChartModelBase(options.flowChartModel);
 
-    const flowConnectionState = new FlowConnectionStateImpl(flowChartModel, statusBarStore);
-    useProvideFlowConnectionState(flowConnectionState);
+    const flowConnectionState = useProvideFlowConnectionState(
+        new FlowConnectionStateImpl(flowChartModel, statusBarStore)
+    );
 
-    const historyManager = new HistoryManagerImpl(flowChartModel);
-    useProvideHistoryManager(historyManager);
+    const historyManager = useProvideHistoryManager(new HistoryManagerImpl(flowChartModel));
 
     return {
         gameData,

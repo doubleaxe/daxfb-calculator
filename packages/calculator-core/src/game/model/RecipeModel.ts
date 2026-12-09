@@ -1,3 +1,5 @@
+import { reactivity } from '#core/utils/reactivity.js';
+
 import type { GameRecipeIOBase } from '../parser/index.js';
 import type { FactoryModelBaseImpl } from './FactoryModel.js';
 import type { RecipeSnapshotBase, SnapshotBase } from './internal/ModelSnapshot.js';
@@ -34,13 +36,14 @@ export abstract class RecipeModelBaseImpl {
         const snapshotInputMap = snapshot?.inputMap;
         const snapshotOutputMap = snapshot?.outputMap;
 
+        const { makeDeepReactive } = reactivity();
         this.__input =
             recipe?.input.map((ioPort: GameRecipeIOBase) =>
-                __ioPortConstructor(this, ioPort, snapshotInputMap?.get(ioPort.key)?.snapshot)
+                makeDeepReactive(__ioPortConstructor(this, ioPort, snapshotInputMap?.get(ioPort.key)?.snapshot))
             ) ?? [];
         this.__output =
             recipe?.output.map((ioPort: GameRecipeIOBase) =>
-                __ioPortConstructor(this, ioPort, snapshotOutputMap?.get(ioPort.key)?.snapshot)
+                makeDeepReactive(__ioPortConstructor(this, ioPort, snapshotOutputMap?.get(ioPort.key)?.snapshot))
             ) ?? [];
 
         if (snapshotInputMap && snapshotOutputMap) {

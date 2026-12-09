@@ -19,8 +19,9 @@
   "scripts": {
     "dev": "concurrently -k -n \"CSS,VITE\" \"pnpm run watch-css\" \"pnpm run watch-vite\"",
     "watch-vite": "pnpm run wait-css && vite",
-    "watch-css": "panda cssgen --watch",
-    "wait-css": "wait-on --delay 500 file:./generated/styled-system/styles.css file:./node_modules/@daxfb/styles/generated/lib/panda/lib.json",
+    "watch-css": "pnpm run wait-lib && panda cssgen --watch",
+    "wait-lib": "wait-on --delay 500 file:./node_modules/@daxfb/styles/generated/lib/panda/lib.json",
+    "wait-css": "wait-on --delay 500 file:./generated/styled-system/styles.css",
     "build": "run-s build-panda build-vite",
     "build-vite": "vite build",
     "build-panda": "panda cssgen --clean",

@@ -1,10 +1,11 @@
 import { createInjectionState } from '@vueuse/core';
-import { reactive } from 'vue';
+
+import { reactivity } from '#core/utils/reactivity.js';
 
 import type { FlowChartModelBase } from './types.js';
 
 const [useProvideFlowChartModelBase, _useFlowChartModelBase] = createInjectionState(
-    (flowChartModel: FlowChartModelBase) => reactive(flowChartModel)
+    (flowChartModel: FlowChartModelBase) => reactivity().makeDeepReactive(flowChartModel)
 );
 
 export { useProvideFlowChartModelBase };

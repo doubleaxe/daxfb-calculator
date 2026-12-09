@@ -2,6 +2,7 @@ import { createNanoEvents, type Emitter } from 'nanoevents';
 import { debounce } from 'perfect-debounce';
 
 import type { ErrorCollector } from '#core/utils/ErrorCollector.js';
+import { reactivity } from '#core/utils/reactivity.js';
 
 import { useSolveGraphSingleton } from '../graph/Solver.js';
 import type { GameDataBase } from '../parser/index.js';
@@ -25,29 +26,35 @@ export abstract class FlowChartModelBaseImpl {
     protected __chartName = '';
     readonly gameData;
 
-    protected readonly __factories = new Map<string, FactoryModelBaseImpl>();
+    protected readonly __factories;
     protected __factoriesGeneration = 0;
-    protected readonly __links = new Map<string, IOLinkModelBaseImpl>();
+    protected readonly __links;
     protected __linksGeneration = 0;
-    protected readonly __ioPorts = new Map<string, RecipeIOModelBaseImpl>();
+    protected readonly __ioPorts;
 
     protected readonly __factoryConstructor: CreateFactoryModel;
     protected readonly __ioLinkConstructor: CreateIOLinkModel;
     protected __helpersInstance: FlowChartHelpersBase | undefined;
 
     protected __solveFrozen = false;
-    protected __changedFactories: FactoryModelBaseImpl[] = [];
+    protected __changedFactories: FactoryModelBaseImpl[];
     protected __solveEntireGraph = false;
-    protected __solver = useSolveGraphSingleton();
+    protected __solver;
 
     constructor(
         gameData: GameDataBase,
         __factoryConstructor: CreateFactoryModel,
         __ioLinkConstructor: CreateIOLinkModel
     ) {
-        this.__events = createNanoEvents<FlowChartEventsBase>();
+        const { makeNonReactive } = reactivity();
+        this.__events = makeNonReactive(createNanoEvents<FlowChartEventsBase>());
+        this.__factories = makeNonReactive(new Map<string, FactoryModelBaseImpl>());
+        this.__links = makeNonReactive(new Map<string, IOLinkModelBaseImpl>());
+        this.__ioPorts = makeNonReactive(new Map<string, RecipeIOModelBaseImpl>());
         this.__factoryConstructor = __factoryConstructor;
         this.__ioLinkConstructor = __ioLinkConstructor;
+        this.__changedFactories = makeNonReactive([]);
+        this.__solver = makeNonReactive(useSolveGraphSingleton());
         this.gameData = gameData;
         this.resetChartName();
     }
@@ -122,7 +129,7 @@ export abstract class FlowChartModelBaseImpl {
         return this.__addFactory(key);
     }
     __addFactory(key: string, snapshot?: FactorySnapshotBase): FactoryModelBaseImpl {
-        const factory = this.__factoryConstructor(this, key, snapshot);
+        const factory = reactivity().makeDeepReactive(this.__factoryConstructor(this, key, snapshot));
         // invalid factory
         if (!factory.key) return factory;
         this.__factories.set(factory.factoryId, factory);
@@ -169,7 +176,7 @@ export abstract class FlowChartModelBaseImpl {
         }
         const input = sourceIoPort.isInput ? sourceIoPort : targetIoPort;
         const output = sourceIoPort.isInput ? targetIoPort : sourceIoPort;
-        const link = this.__ioLinkConstructor(input, output, snapshot);
+        const link = reactivity().makeDeepReactive(this.__ioLinkConstructor(input, output, snapshot));
         this.__links.set(link.linkId, link);
         input.__addLink(link);
         output.__addLink(link);
@@ -272,6 +279,7 @@ export abstract class FlowChartModelBaseImpl {
 
         this.__changedFactories = [];
         this.__solveEntireGraph = true;
+        this.__debouncedSolveGraph().catch(() => {});
         this.__debouncedSolveGraph.flush()?.catch(() => {});
     }
     protected __debouncedSolveGraph = debounce(() => {

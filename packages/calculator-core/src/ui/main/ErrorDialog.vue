@@ -8,22 +8,28 @@ import AccordionHeader from 'primevue/accordionheader';
 import AccordionPanel from 'primevue/accordionpanel';
 import Dialog from 'primevue/dialog';
 import Message from 'primevue/message';
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 
-import { getErrorHandler } from '#core/utils/ErrorCollector.js';
+import { type ErrorHandler, getErrorHandler } from '#core/utils/ErrorCollector.js';
 
 const visible = ref(false);
 const title = ref('');
 const details = ref<string[]>([]);
 const isWarning = ref(false);
 
-const { registerErrorHandler } = getErrorHandler();
+const { registerErrorHandler, unregisterErrorHandler } = getErrorHandler();
 
-registerErrorHandler((_errorCollector, _title, _isWarning) => {
+const errorHandler: ErrorHandler = (_errorCollector, _title, _isWarning) => {
     title.value = _title;
     isWarning.value = !!_isWarning;
     details.value = _errorCollector.print();
     visible.value = true;
+};
+
+registerErrorHandler(errorHandler);
+
+onBeforeUnmount(() => {
+    unregisterErrorHandler(errorHandler);
 });
 </script>
 

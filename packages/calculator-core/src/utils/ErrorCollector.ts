@@ -61,6 +61,9 @@ export const getErrorHandler = createGlobalState(() => {
         registerErrorHandler: (_errorHandler: ErrorHandler) => {
             errorHandler = _errorHandler;
         },
+        unregisterErrorHandler: (_errorHandler: ErrorHandler) => {
+            if (errorHandler === _errorHandler) errorHandler = undefined;
+        },
         showError: _showError,
     };
 });

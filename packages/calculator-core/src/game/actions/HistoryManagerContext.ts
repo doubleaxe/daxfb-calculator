@@ -1,13 +1,14 @@
 import type { InterfaceOf } from '@daxfb/shared/types/UtilityTypes.js';
 import { createInjectionState } from '@vueuse/core';
-import { reactive } from 'vue';
+
+import { reactivity } from '#core/utils/reactivity.js';
 
 import type { HistoryManagerImpl } from './HistoryManager.js';
 
 export type HistoryManager = InterfaceOf<HistoryManagerImpl>;
 
 const [useProvideHistoryManager, _useHistoryManager] = createInjectionState(
-    (historyManager: HistoryManager): HistoryManager => reactive(historyManager)
+    (historyManager: HistoryManager): HistoryManager => reactivity().makeDeepReactive(historyManager)
 );
 
 export { useProvideHistoryManager };

@@ -1,3 +1,5 @@
+import { reactivity } from '#core/utils/reactivity.js';
+
 import { NodeStatus } from './constants.js';
 import type { FlowChartModelBaseImpl } from './FlowChartModel.js';
 import type { XYPosition } from './internal/internal.js';
@@ -41,7 +43,9 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
         const recipes = this.__recipesDictionary.recipes;
         if (!snapshot?.snapshot.recipe && recipes.length && recipes[0]) {
             // snapshot will select recipe later
-            this.__selectedRecipe = __recipeModelConstructor(this, recipes[0].key, undefined);
+            this.__selectedRecipe = reactivity().makeDeepReactive(
+                __recipeModelConstructor(this, recipes[0].key, undefined)
+            );
         }
     }
 
@@ -201,7 +205,7 @@ export abstract class FactoryModelBaseImpl extends ItemModelBaseImpl {
     __selectRecipe(key: string, snapshot?: RecipeSnapshotBase) {
         const oldRecipe = this.__selectedRecipe;
         if (!snapshot && key === oldRecipe?.key) return undefined;
-        const newRecipe = this.__recipeModelConstructor(this, key, snapshot);
+        const newRecipe = reactivity().makeDeepReactive(this.__recipeModelConstructor(this, key, snapshot));
         if (!snapshot) {
             //try to persist similar links from old recipe to new one
             oldRecipe?.__copySimilarLinksTo(newRecipe);
